@@ -142,3 +142,7 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
 .cinema .pulse,.cinema .period,.daily-title h2{text-shadow:0 1px 6px #000}
 .daily-title{position:relative}
 #film::-webkit-media-controls-start-playback-button{display:none!important}
+
+@media(max-width:760px){
+ .cinema #film{top:3%;height:66%;mask-image:linear-gradient(transparent,black 10%,black 73%,transparent)}
+}
