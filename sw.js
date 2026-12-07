@@ -1,11 +1,11 @@
 /* FITNEX offline v4 â€” files cached for https://<user>.github.io/fitnex/ */
 'use strict';
-const CACHE_NAME='fitnex-app-shell-v11-refresh';
+const CACHE_NAME='fitnex-app-shell-v12-fmark';
 const CACHE_PREFIX='fitnex-app-shell-';
 const ROOT=self.registration.scope;
 const ABS=path=>new URL(path,ROOT).href;
 const INDEX=ABS('index.html');
-const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(x=>ABS(/\.(js|css|png|webmanifest)$/.test(x)?x+'?v=11':x));
+const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(x=>ABS(/\.(js|css|png|webmanifest)$/.test(x)?x+'?v=12':x));
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
@@ -64,3 +64,5 @@ self.addEventListener('fetch',event=>{
     }catch{return Response.error()}
   })());
 });
+
+
