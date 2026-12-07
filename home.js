@@ -31,23 +31,30 @@ function renderOverview(){
 }
 
 
-let filmUserEnabled=false;
+
 function syncFilm(){
  const v=$('film');if(!v)return;
- v.muted=v.defaultMuted=true;v.playsInline=true;v.loop=true;
- let btn=v.parentElement.querySelector('.start-film');
- const words=Number(state.settings.lang||0)===1?['Play background','Video unavailable. Try again.']:Number(state.settings.lang||0)===2?['Lancer la vidéo','Vidéo indisponible. Réessayer.']:['Avvia sfondo','Video non disponibile. Riprova.'];
- if(!btn){
- btn=document.createElement('button');btn.className='start-film btn';btn.type='button';btn.hidden=true;btn.textContent=words[0];v.parentElement.append(btn);
- btn.onclick=()=>{filmUserEnabled=true;if(v.error)v.load();attempt()};
- v.addEventListener('playing',()=>{btn.hidden=true});
- v.addEventListener('error',()=>{btn.hidden=false;btn.textContent=words[1]});
- v.addEventListener('pause',()=>{if(!document.hidden)btn.hidden=false});
+ v.muted=v.defaultMuted=v.playsInline=v.loop=true;
+ if(!v.dataset.ready){
+  v.dataset.ready='1';
+  const layer=document.createElement('canvas');
+  layer.className='film-tail';layer.width=320;layer.height=180;
+  layer.setAttribute('aria-hidden','true');v.after(layer);
+  const ctx=layer.getContext('2d');
+  let timer;
+  function draw(){
+   clearTimeout(timer);
+   if(!v.isConnected||document.hidden||v.paused)return;
+   if(ctx&&v.readyState>=2)ctx.drawImage(v,0,0,320,180);
+   timer=setTimeout(draw,83);
+  }
+  v.addEventListener('playing',draw);
+  if(!v.paused)draw();
  }
- function attempt(){v.play().then(()=>{btn.hidden=true}).catch(()=>{btn.hidden=false})}
- if(document.hidden)v.pause();
- else if(motion.matches&&!filmUserEnabled){v.pause();btn.hidden=false}
- else attempt();
+ if(document.hidden||motion.matches){v.pause();return}
+ if(v.paused)v.play().catch(()=>{});
 }
-document.addEventListener('visibilitychange',syncFilm);
+for(const event of ['visibilitychange','touchend','click','keydown'])
+ document.addEventListener(event,syncFilm,{capture:true,passive:true});
+window.addEventListener('pageshow',syncFilm);
 motion.addEventListener?.('change',syncFilm);

@@ -134,5 +134,11 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
 .mast .word svg{fill:currentColor}.mast .word{letter-spacing:-.6px;gap:9px;color:#fff}body[data-theme=light]:not(:has(.cinema)) .word{color:black}
 
 .cinema:before{background:#050609 url("./film.jpg") center/cover;filter:blur(12px) brightness(.55)}
-.start-film{position:absolute;top:82px;right:18px;z-index:5;color:white;background:#080a0dcc;border:1px solid #ffffff66;font-size:12px;backdrop-filter:blur(10px)}
-.start-film[hidden]{display:none}
+
+.cinema .film-tail{position:absolute;pointer-events:none;inset:0;width:100%;height:calc(100% + 120px);object-fit:cover;z-index:-3;filter:blur(8px);clip-path:inset(0)}
+.cinema #film{top:0;height:88%;mask-image:linear-gradient(black 68%,transparent)}
+.cinema:before,.cinema:after{height:calc(100% + 120px)}
+.cinema:after{pointer-events:none;background:linear-gradient(#0007,transparent 30%,#0003 52%,#02030570 75%,#02030588 86%,var(--bg))}
+.cinema .pulse,.cinema .period,.daily-title h2{text-shadow:0 1px 6px #000}
+.daily-title{position:relative}
+#film::-webkit-media-controls-start-playback-button{display:none!important}
