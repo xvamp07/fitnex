@@ -32,11 +32,34 @@ function renderOverview(){
 
 
 
+let movieURL,readingMovie;
+async function localFilm(){
+ if(!window.caches||location.protocol==='file:')return;
+ if(!movieURL){
+  readingMovie??=caches.open('fitnex-film-1206').then(c=>c.match('./film.mp4')).then(async r=>{
+   if(!r)return;
+   const blob=await r.blob();
+   if(blob.size)movieURL=URL.createObjectURL(blob);
+  }).finally(()=>{readingMovie=null});
+  await readingMovie;
+ }
+ const v=$('film');
+ if(v&&movieURL&&v.src!==movieURL&&(v.paused||!navigator.onLine||v.error)){
+  v.src=movieURL;v.load();syncFilm();
+ }
+}
+window.addEventListener('offline',()=>localFilm().catch(()=>{}));
 function syncFilm(){
  const v=$('film');if(!v)return;
  v.muted=v.defaultMuted=v.playsInline=v.loop=true;
  if(!v.dataset.ready){
   v.dataset.ready='1';
+  const fallback=()=>{if(!motion.matches&&v.isConnected)v.parentElement.classList.add('film-fallback')};
+  v.addEventListener('playing',()=>v.parentElement?.classList.remove('film-fallback'));
+  v.addEventListener('error',fallback);
+  v.addEventListener('pause',()=>{if(!document.hidden)fallback()});
+  setTimeout(()=>{if(v.readyState<3||v.paused)fallback()},1800);
+  localFilm().catch(()=>{});
   const layer=document.createElement('canvas');
   layer.className='film-tail';layer.width=320;layer.height=180;
   layer.setAttribute('aria-hidden','true');v.after(layer);
@@ -51,8 +74,8 @@ function syncFilm(){
   v.addEventListener('playing',draw);
   if(!v.paused)draw();
  }
- if(document.hidden||motion.matches){v.pause();return}
- if(v.paused)v.play().catch(()=>{});
+ if(document.hidden||motion.matches){v.pause();v.parentElement.classList.remove('film-fallback');return}
+ if(v.paused)v.play().catch(()=>{if(v.paused&&!motion.matches&&v.isConnected&&!document.hidden)v.parentElement.classList.add('film-fallback')});
 }
 for(const event of ['visibilitychange','touchend','click','keydown'])
  document.addEventListener(event,syncFilm,{capture:true,passive:true});

@@ -146,3 +146,6 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
 @media(max-width:760px){
  .cinema #film{top:3%;height:66%;mask-image:linear-gradient(transparent,black 10%,black 73%,transparent)}
 }
+
+.cinema.film-fallback #film,.cinema.film-fallback .film-tail{visibility:hidden}
+.cinema.film-fallback:before{background:center/cover url('./motion.webp');filter:none}

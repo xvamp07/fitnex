@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=17">
-  <link rel="stylesheet" href="./scanner.css?v=17">
+  <link rel="manifest" href="./manifest.webmanifest?v=18">
+  <link rel="stylesheet" href="./scanner.css?v=18">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=17">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=17">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=18">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,10 +55,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=17">
-<link rel="stylesheet" href="./activity.css?v=17">
-<link rel="stylesheet" href="./meals.css?v=17">
-<link rel="stylesheet" href="./studio.css?v=17">
+<link rel="stylesheet" href="./fitnex-extras.css?v=18">
+<link rel="stylesheet" href="./activity.css?v=18">
+<link rel="stylesheet" href="./meals.css?v=18">
+<link rel="stylesheet" href="./studio.css?v=18">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -97,13 +97,13 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 <div class="app-shell">
 <div class="right-area"><header class="mast"><button class="word" data-action="navigate" data-page="overview" aria-label="Fitnex, home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"><path d="m14 66 34-49 34 49H66L48 40 30 66Z"/><path d="m36 73 12-17 12 17Z"/></svg>FITNEX</button><nav class="side-nav" id="sideNav" aria-label="Navigazione principale"></nav><button class="icon-button" id="themeSwitch" aria-label="Cambia tema"></button></header>
 <main id="mainContent" class="page-content"></main>
-<footer class="app-footer"><span>FITNEX 4.7</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 4.8</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./plus.js?v=17"></script><script src="./home.js?v=17"></script><script src="./activity.js?v=17"></script><script src="./meals.js?v=17"></script><script>'use strict';
+<script src="./plus.js?v=18"></script><script src="./home.js?v=18"></script><script src="./activity.js?v=18"></script><script src="./meals.js?v=18"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -312,7 +312,7 @@ async function prepareOffline(){
  if(preparing)return;
  preparing=true;
  try{
-  const shell=await caches.open('fitnex-app-shell-v17-offline');
+  const shell=await caches.open('fitnex-app-shell-v18-loop');
   if(!await shell.match('./index.html'))return;
   window.fitnexOfflineReady=true;
   window.movieStatus='';
@@ -324,6 +324,7 @@ async function prepareOffline(){
    if(response.status!==200||!(response.headers.get('content-type')||'').includes('video/mp4'))throw Error('Video');
    await media.put(url,response);
   }
+  await localFilm();
   window.movieStatus='OFFLINE PRONTO · VIDEO INCLUSO';
  }catch(e){window.movieStatus='APP PRONTA · VIDEO DA SCARICARE';}
  finally{preparing=false;updateConnectionIndicator()}
@@ -345,9 +346,9 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
   if(label)label.textContent='DATI LOCALI';
 }
 </script>
-<script defer src="./scanner.js?v=17"></script>
+<script defer src="./scanner.js?v=18"></script>
 
-<script defer src="./fitnex-extras.js?v=17"></script>
-<script src="./language.js?v=17"></script></body>
+<script defer src="./fitnex-extras.js?v=18"></script>
+<script src="./language.js?v=18"></script></body>
 </html>
 
