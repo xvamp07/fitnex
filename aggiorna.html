@@ -2,9 +2,9 @@
 (async()=>{
 try{
 const base=new URL('./',location.href);
-const url=new URL('index.html?v=18',base);
+const url=new URL('index.html?v=19',base);
 const response=await fetch(url,{cache:'no-store'});
-if(!response.ok||!(await response.text()).includes('FITNEX 4.8'))throw Error();
+if(!response.ok||!(await response.text()).includes('FITNEX 4.9'))throw Error();
 location.replace(url);
 }catch(e){document.getElementById('status').textContent='Aggiornamento non ancora disponibile. Attendi un minuto e ricarica questa pagina. I tuoi dati sono conservati.'}
 })();

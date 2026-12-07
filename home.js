@@ -60,6 +60,7 @@ function syncFilm(){
   v.addEventListener('pause',()=>{if(!document.hidden)fallback()});
   setTimeout(()=>{if(v.readyState<3||v.paused)fallback()},1800);
   localFilm().catch(()=>{});
+  const alt=document.createElement('div');alt.className='mobile-film';alt.setAttribute('aria-hidden','true');v.after(alt);
   const layer=document.createElement('canvas');
   layer.className='film-tail';layer.width=320;layer.height=180;
   layer.setAttribute('aria-hidden','true');v.after(layer);
