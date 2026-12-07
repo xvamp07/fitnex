@@ -1,16 +1,16 @@
 /* FITNEX offline v4 â€” files cached for https://<user>.github.io/fitnex/ */
 'use strict';
-const CACHE_NAME='fitnex-app-shell-v16-wide';
+const CACHE_NAME='fitnex-app-shell-v17-offline';
 const CACHE_PREFIX='fitnex-app-shell-';
 const ROOT=self.registration.scope;
 const ABS=path=>new URL(path,ROOT).href;
 const INDEX=ABS('index.html');
-const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(x=>ABS(/\.(js|css|png|webmanifest)$/.test(x)?x+'?v=16':x));
+const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(x=>ABS(/\.(js|css|png|webmanifest)$/.test(x)?x+'?v=17':x));
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
     await cache.addAll(FILES.map(x=>new Request(x,{cache:'reload'})));
-    await cache.add(ABS('film.mp4')).catch(()=>{});
+    
     await self.skipWaiting();
   })());
 });
@@ -28,7 +28,7 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin||!url.href.startsWith(ROOT))return;
   if(url.href===ABS('film.mp4')){
     event.respondWith((async()=>{
-      const file=await (await caches.open(CACHE_NAME)).match(url.href);
+      const file=await (await caches.open('fitnex-film-1206')).match(url.href);
       if(!file)return fetch(request);
       const range=request.headers.get('Range');
       if(!range)return file;
@@ -43,8 +43,9 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
       try{
+        if(!navigator.onLine && !url.pathname.endsWith('/aggiorna.html'))return await cache.match(INDEX);
         const response=await fetch(request);
-        if(response.ok){event.waitUntil(cache.put(INDEX,response.clone()));}
+        if(!response.ok)return await cache.match(INDEX);
         return response;
       }catch(err){
         const offline=await cache.match(INDEX)||await cache.match(ABS('./'));

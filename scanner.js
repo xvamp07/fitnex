@@ -47,7 +47,7 @@ async function analyze(){
 if(!photo)return say('Prima scegli una foto.',true);
 if(!navigator.onLine)return say('Serve Internet per usare l’AI.',true);
 var url=localStorage.getItem(KEY);if(!validURL(url))return say('Collega prima il tuo Cloudflare Worker (apri Configura riconoscimento AI).',true);
-busy=true;el('fxscan-analyze').disabled=true;say('Analisi della foto in corso…');
+if(!navigator.onLine)return say('La foto richiede Internet. Puoi registrare il pasto manualmente anche offline.',true);busy=true;el('fxscan-analyze').disabled=true;say('Analisi della foto in corso…');
 var c=new AbortController(),tm=setTimeout(function(){c.abort()},25000);
 try{var res=await fetch(url+'/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:photo}),signal:c.signal,cache:'no-store'});
 var data=await res.json();if(!res.ok)throw new Error(data.error||'Errore del Worker');if(!Array.isArray(data.items)||!data.items.length)throw new Error('Nessun alimento rilevato. Aggiungilo manualmente.');
