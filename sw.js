@@ -1,15 +1,16 @@
-/* FITNEX offline v3.1 scanner — files cached for https://<user>.github.io/fitnex/ */
+/* FITNEX offline v4 — files cached for https://<user>.github.io/fitnex/ */
 'use strict';
-const CACHE_NAME='fitnex-app-shell-v3.4-favorites-insights';
+const CACHE_NAME='fitnex-app-shell-v10-mono';
 const CACHE_PREFIX='fitnex-app-shell-';
 const ROOT=self.registration.scope;
 const ABS=path=>new URL(path,ROOT).href;
 const INDEX=ABS('index.html');
-const FILES=['./','./index.html','./manifest.webmanifest','./fitnex-192.png','./fitnex-512.png','./apple-touch-icon.png','./scanner.css','./scanner.js','./clean-premium.css','./design-b.css','./design-b.js','./fitnex-b-athlete-mini.jpg','./fitnex-extras.js','./fitnex-extras.css'].map(ABS);
+const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(ABS);
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
     await cache.addAll(FILES);
+    await cache.add(ABS('film.mp4')).catch(()=>{});
     await self.skipWaiting();
   })());
 });
@@ -25,6 +26,19 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET')return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin||!url.href.startsWith(ROOT))return;
+  if(url.href===ABS('film.mp4')){
+    event.respondWith((async()=>{
+      const file=await (await caches.open(CACHE_NAME)).match(url.href);
+      if(!file)return fetch(request);
+      const range=request.headers.get('Range');
+      if(!range)return file;
+      const blob=await file.blob(), match=/^bytes=(\d+)-(\d*)$/.exec(range);
+      if(!match)return file;
+      const start=Number(match[1]),end=Math.min(blob.size-1,Number(match[2]||blob.size-1));
+      if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
+      return new Response(blob.slice(start,end+1),{status:206,headers:{'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+blob.size}});
+    })());return;
+  }
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
@@ -50,3 +64,5 @@ self.addEventListener('fetch',event=>{
     }catch{return Response.error()}
   })());
 });
+
+

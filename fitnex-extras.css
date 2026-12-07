@@ -43,3 +43,4 @@
 @media(max-width:850px){.fxinsights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fxmeal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:590px){.fxmeal-section{padding:17px;border-radius:18px}.fxmeal-grid{grid-template-columns:1fr}.fxmeal-card{padding:13px}.fxmeal-title{font-size:16px}.fxinsights{margin-top:17px}.fxinsights-stat{padding:13px}.fxinsights-stat strong{font-size:23px}.fxinsights-head{display:block}.fxinsights-head span{display:block;margin-top:5px}.fxinsights-protein{padding:16px}.fxinsights-bars{gap:3px}.fxinsights-bar b{font-size:8px}.fxinsights-bar span{font-size:8px}}
 @media(max-width:360px){.fxmeal-actions{flex-wrap:wrap}.fxmeal-select{min-width:100%}.fxinsights-grid{gap:8px}}
+

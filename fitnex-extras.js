@@ -81,9 +81,9 @@
   }
   window.renderNutrition = function () {
     const base = originalNutrition();
-    const marker = '<div class="section-grid">';
+    const marker = '<div class="span-8 panel panel-pad">';
     if (!base.includes(marker)) return base;
-    return base.replace(marker, marker + '<div class="span-12">' + renderFavoriteMeals() + '</div>');
+    return base.replace(marker, '<div class="span-12">' + renderFavoriteMeals() + '</div>' + marker);
   };
 
   function averageOf(days, key) {
@@ -207,3 +207,4 @@
   // Existing FITNEX renders before this deferred script; redraw the current page once.
   if (typeof render === "function") render();
 })();
+
