@@ -45,6 +45,8 @@ async function localFilm(){
  }
  const v=$('film');
  if(v&&movieURL&&v.src!==movieURL&&(v.paused||!navigator.onLine||v.error)){
+  const position=v.currentTime;
+  if(position>0)v.addEventListener('loadedmetadata',()=>{v.currentTime=position},{once:true});
   v.src=movieURL;v.load();syncFilm();
  }
 }
@@ -57,20 +59,21 @@ function syncFilm(){
   const fallback=()=>{if(!motion.matches&&v.isConnected)v.parentElement.classList.add('film-fallback')};
   v.addEventListener('playing',()=>v.parentElement?.classList.remove('film-fallback'));
   v.addEventListener('error',fallback);
+  v.addEventListener('waiting',()=>setTimeout(()=>{if(v.readyState<3)fallback()},900));
   v.addEventListener('pause',()=>{if(!document.hidden)fallback()});
   setTimeout(()=>{if(v.readyState<3||v.paused)fallback()},1800);
   localFilm().catch(()=>{});
   const alt=document.createElement('div');alt.className='mobile-film';alt.setAttribute('aria-hidden','true');v.after(alt);
   const layer=document.createElement('canvas');
-  layer.className='film-tail';layer.width=320;layer.height=180;
+  layer.className='film-tail';layer.width=160;layer.height=90;
   layer.setAttribute('aria-hidden','true');v.after(layer);
   const ctx=layer.getContext('2d');
   let timer;
   function draw(){
    clearTimeout(timer);
    if(!v.isConnected||document.hidden||v.paused)return;
-   if(ctx&&v.readyState>=2)ctx.drawImage(v,0,0,320,180);
-   timer=setTimeout(draw,83);
+   if(ctx&&v.readyState>=2)ctx.drawImage(v,0,0,160,90);
+   timer=setTimeout(draw,125);
   }
   v.addEventListener('playing',draw);
   if(!v.paused)draw();
