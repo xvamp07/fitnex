@@ -132,3 +132,7 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
 .cinema:before{background:var(--bg);filter:none}.cinema video.ambient{mask-image:linear-gradient(transparent 43%,black 64%);filter:blur(16px) brightness(.66)}.cinema #film{background:#101216 url("./film.jpg") center/cover}@media(max-width:590px){.cinema #film{top:0;height:74%;mask-image:linear-gradient(black 67%,transparent)}}
 
 .mast .word svg{fill:currentColor}.mast .word{letter-spacing:-.6px;gap:9px;color:#fff}body[data-theme=light]:not(:has(.cinema)) .word{color:black}
+
+.cinema:before{background:#050609 url("./film.jpg") center/cover;filter:blur(12px) brightness(.55)}
+.start-film{position:absolute;top:82px;right:18px;z-index:5;color:white;background:#080a0dcc;border:1px solid #ffffff66;font-size:12px;backdrop-filter:blur(10px)}
+.start-film[hidden]{display:none}

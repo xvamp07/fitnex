@@ -13,7 +13,7 @@ function renderOverview(){
  }).join('');
  const link=(page,label)=>`<button class="jump" data-action="navigate" data-page="${page}" aria-label="${label}">${ico('arrow')}</button>`;
  return `<section class="cinema" aria-label="Allenamento">
- <video id="film" muted playsinline loop preload="metadata" poster="./film.jpg" src="./film.mp4" aria-hidden="true"></video>
+ <video id="film" autoplay muted playsinline webkit-playsinline loop preload="auto" poster="./film.jpg" src="./film.mp4" aria-hidden="true"></video>
  <div class="film-copy"><div class="eyeline"><i></i>${fullDate(day)}</div>
  <h1>In movimento<em>.</em></h1>
  <div class="launch"><button class="btn primary" data-activity="open">${ico('clock')}${state.activityTimer?'Riprendi attività':'Avvia attività'}</button><button class="btn glass" data-action="log-work">${ico('dumbbell')} Registra serie</button></div></div>
@@ -30,18 +30,24 @@ function renderOverview(){
  <div class="shortcuts"><button data-action="navigate" data-page="workout">${ico('book')} Schede e allenamenti ${ico('chevron','sm')}</button><button data-action="navigate" data-page="nutrition">${ico('list')} Diario e pasti preferiti ${ico('chevron','sm')}</button></div>`;
 }
 
+
+let filmUserEnabled=false;
 function syncFilm(){
  const v=$('film');if(!v)return;
- v.muted=true;
- let back=v.parentElement.querySelector('.ambient');
- if(!back){
- back=v.cloneNode(false);back.removeAttribute('id');back.className='ambient';back.muted=true;v.before(back);
- v.addEventListener('playing',()=>{back.currentTime=v.currentTime;back.play().catch(()=>{})});
- v.addEventListener('pause',()=>back.pause());
- v.addEventListener('seeked',()=>{if(Math.abs(back.currentTime-v.currentTime)>.3)back.currentTime=v.currentTime});
+ v.muted=v.defaultMuted=true;v.playsInline=true;v.loop=true;
+ let btn=v.parentElement.querySelector('.start-film');
+ const words=Number(state.settings.lang||0)===1?['Play background','Video unavailable. Try again.']:Number(state.settings.lang||0)===2?['Lancer la vidéo','Vidéo indisponible. Réessayer.']:['Avvia sfondo','Video non disponibile. Riprova.'];
+ if(!btn){
+ btn=document.createElement('button');btn.className='start-film btn';btn.type='button';btn.hidden=true;btn.textContent=words[0];v.parentElement.append(btn);
+ btn.onclick=()=>{filmUserEnabled=true;if(v.error)v.load();attempt()};
+ v.addEventListener('playing',()=>{btn.hidden=true});
+ v.addEventListener('error',()=>{btn.hidden=false;btn.textContent=words[1]});
+ v.addEventListener('pause',()=>{if(!document.hidden)btn.hidden=false});
  }
- v.ontimeupdate=()=>v.style.setProperty('--focus','50%');
- if(document.hidden||motion.matches)v.pause();else v.play().catch(()=>{v.onclick=()=>v.play()});
+ function attempt(){v.play().then(()=>{btn.hidden=true}).catch(()=>{btn.hidden=false})}
+ if(document.hidden)v.pause();
+ else if(motion.matches&&!filmUserEnabled){v.pause();btn.hidden=false}
+ else attempt();
 }
 document.addEventListener('visibilitychange',syncFilm);
 motion.addEventListener?.('change',syncFilm);
