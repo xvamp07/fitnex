@@ -2,9 +2,9 @@
 (async()=>{
 try{
 const base=new URL('./',location.href);
-const url=new URL('index.html?v=12',base);
+const url=new URL('index.html?v=13',base);
 const response=await fetch(url,{cache:'no-store'});
-if(!response.ok||!(await response.text()).includes('FITNEX 4.2'))throw Error();
+if(!response.ok||!(await response.text()).includes('FITNEX 4.3'))throw Error();
 if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope===base.href)await r.unregister();
 if('caches' in window)for(const k of await caches.keys())if(k.startsWith('fitnex-app-shell-'))await caches.delete(k);
 location.replace(url);
