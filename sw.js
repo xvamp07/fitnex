@@ -1,15 +1,15 @@
-/* FITNEX offline v4 — files cached for https://<user>.github.io/fitnex/ */
+/* FITNEX offline v4 â€” files cached for https://<user>.github.io/fitnex/ */
 'use strict';
-const CACHE_NAME='fitnex-app-shell-v10-mono';
+const CACHE_NAME='fitnex-app-shell-v11-refresh';
 const CACHE_PREFIX='fitnex-app-shell-';
 const ROOT=self.registration.scope;
 const ABS=path=>new URL(path,ROOT).href;
 const INDEX=ABS('index.html');
-const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(ABS);
+const FILES=["./", "./index.html", "./manifest.webmanifest", "./fitnex-192.png", "./fitnex-512.png", "./apple-touch-icon.png", "./film.jpg", "./language.js","./plus.js","./home.js", "./activity.js", "./meals.js", "./scanner.js", "./fitnex-extras.js", "./studio.css", "./activity.css", "./meals.css", "./scanner.css", "./fitnex-extras.css"].map(x=>ABS(/\.(js|css|png|webmanifest)$/.test(x)?x+'?v=11':x));
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    await cache.addAll(FILES);
+    await cache.addAll(FILES.map(x=>new Request(x,{cache:'reload'})));
     await cache.add(ABS('film.mp4')).catch(()=>{});
     await self.skipWaiting();
   })());
@@ -48,7 +48,7 @@ self.addEventListener('fetch',event=>{
         return response;
       }catch(err){
         const offline=await cache.match(INDEX)||await cache.match(ABS('./'));
-        return offline||new Response('FITNEX non è ancora disponibile offline. Apri prima la pagina con Internet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+        return offline||new Response('FITNEX non Ã¨ ancora disponibile offline. Apri prima la pagina con Internet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
       }
     })());
     return;
@@ -64,5 +64,3 @@ self.addEventListener('fetch',event=>{
     }catch{return Response.error()}
   })());
 });
-
-
