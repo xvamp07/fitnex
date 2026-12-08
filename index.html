@@ -188,7 +188,7 @@ function renderWorkout(){const active=state.routines.find(r=>r.id===view.selecte
 ${sectionIntro('Forza e cardio','Allenamento','Crea le tue schede, registra serie e kg e controlla i progressi.',`<button class="btn" data-action="new-routine">${ico('plus')} Nuova scheda</button><button class="btn primary" data-action="log-work">${ico('dumbbell')} Registra esercizio</button>`)}
 <div class="section-grid">
 ${journal()}${activityPanel()}
-<div class="span-12 panel panel-pad">${sectionHead('Le tue schede','Personalizzabili per ogni giorno della settimana',`<span class="muted-chip">${state.routines.length} schede</span>`)}${state.routines.length?`<div class="routines-grid">${state.routines.map(r=>`<button class="routine-card ${active?.id===r.id?'active':''}" data-action="select-routine" data-id="${escapeHTML(r.id)}"><div class="routine-card-head"><span class="routine-card-icon">${ico('dumbbell')}</span>${active?.id===r.id?`<span class="green-text small">${ico('check','sm')}</span>`:''}</div><div class="name">${escapeHTML(r.name)}</div><div class="detail">${safeArr(r.exercises).length} esercizi · Tocca per vedere la scheda</div></button>`).join('')}</div>`:emptyState('book','Crea la tua prima scheda','Per esempio Upper A, Lower A o Full Body. Potrai aggiungere esercizi e target.',`<button class="btn primary sm" data-action="new-routine">${ico('plus')} Crea scheda</button>`)}</div>
+<div class="span-12 panel panel-pad">${state.routines.filter(r=>r.id?.toString().startsWith('ul4-dec-')).length<4?'<button class="btn" onclick="addUpperLower()">+ Aggiungi Upper / Lower · 4 giorni</button>':''}${sectionHead('Le tue schede','Personalizzabili per ogni giorno della settimana',`<span class="muted-chip">${state.routines.length} schede</span>`)}${state.routines.length?`<div class="routines-grid">${state.routines.map(r=>`<button class="routine-card ${active?.id===r.id?'active':''}" data-action="select-routine" data-id="${escapeHTML(r.id)}"><div class="routine-card-head"><span class="routine-card-icon">${ico('dumbbell')}</span>${active?.id===r.id?`<span class="green-text small">${ico('check','sm')}</span>`:''}</div><div class="name">${escapeHTML(r.name)}</div><div class="detail">${safeArr(r.exercises).length} esercizi · Tocca per vedere la scheda</div></button>`).join('')}</div>`:emptyState('book','Crea la tua prima scheda','Per esempio Upper A, Lower A o Full Body. Potrai aggiungere esercizi e target.',`<button class="btn primary sm" data-action="new-routine">${ico('plus')} Crea scheda</button>`)}</div>
 <div class="span-12 panel panel-pad">${sectionHead(active?escapeHTML(active.name):'Dettagli scheda',active?'Esercizi previsti, modificabili in qualsiasi momento':'Seleziona una scheda per vedere gli esercizi',active?`<div class="heading-actions"><button class="btn sm" data-action="edit-routine" data-id="${escapeHTML(active.id)}">${ico('edit')} Nome</button><button class="tiny-btn danger" data-action="delete-routine" data-id="${escapeHTML(active.id)}" aria-label="Elimina scheda">${ico('trash')}</button></div>`:'')}${active?(active.exercises?.length?active.exercises.map(e=>`<div class="exercise-line"><div class="row-info"><div class="exercise-name">${escapeHTML(e.name)}</div><div class="exercise-target">${fmt(e.sets)} serie · ${escapeHTML(e.reps)} ripetizioni</div></div><div class="buttons"><button class="tiny-btn" data-action="edit-routine-exercise" data-routine="${escapeHTML(active.id)}" data-id="${escapeHTML(e.id)}" aria-label="Modifica esercizio">${ico('edit')}</button><button class="tiny-btn danger" data-action="remove-routine-exercise" data-routine="${escapeHTML(active.id)}" data-id="${escapeHTML(e.id)}" aria-label="Rimuovi esercizio">${ico('trash')}</button><button class="btn sm primary" data-action="log-work" data-exercise="${escapeHTML(e.name)}" data-routine="${escapeHTML(active.id)}">${ico('plus')} Log</button></div></div>`).join(''):emptyState('list','Scheda ancora vuota','Aggiungi i tuoi esercizi con serie e ripetizioni target.'))+`<button class="btn full" style="margin-top:15px" data-action="add-routine-exercise" data-routine="${escapeHTML(active.id)}">${ico('plus')} Aggiungi esercizio</button>`:emptyState('book','Nessuna scheda selezionata','Crea una scheda per organizzare i tuoi allenamenti.')}</div>
 
 <div class="span-12">${workoutChartPanel()}</div>
@@ -312,7 +312,7 @@ async function prepareOffline(){
  if(preparing)return;
  preparing=true;
  try{
-  const shell=await caches.open('fitnex-app-shell-v21-smooth');
+  const shell=await caches.open('fitnex-app-shell-v22-plan');
   if(!await shell.match('./index.html'))return;
   window.fitnexOfflineReady=true;
   window.movieStatus='';
@@ -349,6 +349,21 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
 <script defer src="./scanner.js?v=21"></script>
 
 <script defer src="./fitnex-extras.js?v=21"></script>
-<script src="./language.js?v=21"></script></body>
+<script src="./language.js?v=21"></script><script>
+function addUpperLower(){
+ const plan=[{"id": "ul4-dec-0", "name": "Lunedì · Upper A", "exercises": [{"id": "ul4-dec-0-0", "name": "Flat Barbell Bench Press", "sets": 3, "reps": "8–12"}, {"id": "ul4-dec-0-1", "name": "Assisted Pull-Up", "sets": 3, "reps": "6–10"}, {"id": "ul4-dec-0-2", "name": "Dumbbell Biceps Curl", "sets": 3, "reps": "10–15"}, {"id": "ul4-dec-0-3", "name": "Overhead Dumbbell Triceps Extension", "sets": 3, "reps": "10–15"}, {"id": "ul4-dec-0-4", "name": "Dumbbell Shoulder Press", "sets": 2, "reps": "8–12"}, {"id": "ul4-dec-0-5", "name": "Dumbbell Lateral Raise", "sets": 2, "reps": "12–20"}]}, {"id": "ul4-dec-1", "name": "Martedì · Lower A", "exercises": [{"id": "ul4-dec-1-0", "name": "Bulgarian Split Squat", "sets": 3, "reps": "8–12 per gamba"}, {"id": "ul4-dec-1-1", "name": "Dumbbell Romanian Deadlift", "sets": 3, "reps": "8–12"}, {"id": "ul4-dec-1-2", "name": "Goblet Squat", "sets": 2, "reps": "10–15"}, {"id": "ul4-dec-1-3", "name": "Standing Calf Raise", "sets": 3, "reps": "12–20"}, {"id": "ul4-dec-1-4", "name": "Crunch", "sets": 2, "reps": "12–20"}, {"id": "ul4-dec-1-5", "name": "Dumbbell Wrist Curl", "sets": 2, "reps": "12–20 per mano"}]}, {"id": "ul4-dec-2", "name": "Giovedì · Upper B", "exercises": [{"id": "ul4-dec-2-0", "name": "Incline Smith Machine Bench Press", "sets": 3, "reps": "8–12"}, {"id": "ul4-dec-2-1", "name": "Seated Cable Row", "sets": 3, "reps": "8–12"}, {"id": "ul4-dec-2-2", "name": "Dumbbell Hammer Curl", "sets": 3, "reps": "10–15"}, {"id": "ul4-dec-2-3", "name": "Overhead Dumbbell Triceps Extension", "sets": 3, "reps": "10–15"}, {"id": "ul4-dec-2-4", "name": "Supported Single-Arm Dumbbell Rear Delt Fly", "sets": 3, "reps": "12–15 per braccio"}, {"id": "ul4-dec-2-5", "name": "Dumbbell Lateral Raise", "sets": 2, "reps": "12–20"}]}, {"id": "ul4-dec-3", "name": "Sabato · Lower B", "exercises": [{"id": "ul4-dec-3-0", "name": "Goblet Squat", "sets": 3, "reps": "8–12"}, {"id": "ul4-dec-3-1", "name": "Sliding Hamstring Curl", "sets": 3, "reps": "8–15"}, {"id": "ul4-dec-3-2", "name": "Dumbbell Hip Thrust", "sets": 3, "reps": "10–15"}, {"id": "ul4-dec-3-3", "name": "Seated Dumbbell Calf Raise", "sets": 3, "reps": "15–20"}, {"id": "ul4-dec-3-4", "name": "Reverse Crunch", "sets": 2, "reps": "10–15"}, {"id": "ul4-dec-3-5", "name": "Dumbbell Reverse Wrist Curl", "sets": 2, "reps": "12–20 per mano"}]}];
+ const old=state.routines;
+ const missing=plan.filter(p=>!old.some(r=>r.id===p.id));
+ state.routines=[...missing,...old];
+ if(missing.length&&!saveState()){state.routines=old;return}
+ view.selectedRoutine=plan[({1:0,2:1,4:2,6:3})[new Date().getDay()]??0].id;
+ go('workout');
+ showToast('Upper / Lower · 4 schede salvate');
+}
+if(new URLSearchParams(location.search).get('plan')==='upperlower'){
+ addUpperLower();
+ history.replaceState(null,'',location.pathname+'?v=22');
+}
+</script></body>
 </html>
 

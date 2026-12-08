@@ -1,6 +1,6 @@
 /* FITNEX offline v4 â€” files cached for https://<user>.github.io/fitnex/ */
 'use strict';
-const CACHE_NAME='fitnex-app-shell-v21-smooth';
+const CACHE_NAME='fitnex-app-shell-v22-plan';
 const CACHE_PREFIX='fitnex-app-shell-';
 const ROOT=self.registration.scope;
 const ABS=path=>new URL(path,ROOT).href;
