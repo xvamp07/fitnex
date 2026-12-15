@@ -36,3 +36,143 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.id==='stepsForm'){e.preventDefault();(state.steps??={})[f.dataset.day]=+f.elements.steps.value;if(saveState())showToast('Passi salvati')}
  if(f.id==='settingsForm'){const a=f.elements;Object.assign(state.settings,{adult:a.adult.checked,intent:a.intent.value,maintenance:+a.maintenance.value,mass:+a.mass.value})}},true);
+
+function diaryDates(period) {
+  const days = pastDates(7);
+  if (period === 'yesterday') return days.slice(-2, -1);
+  if (period === 'seven') return days;
+  if (period === 'week') {
+    const weekday = new Date(days[6] + 'T12:00:00').getDay() || 7;
+    return days.slice(-weekday);
+  }
+  return days.slice(-1);
+}
+
+function diaryNutrition(values) {
+  const shares = macroShares(values);
+  const items = [['protein','Proteine'], ['carbs','Carboidrati'], ['fat','Grassi']];
+  return items.map(([key,label]) =>
+    label + ' ' + fmt(values[key],1) + ' g (' + shares[key] + ')'
+  ).join(' · ');
+}
+
+function diaryReport(period) {
+  const dates = diaryDates(period);
+  const cardio = cleanActivities(state.activities);
+  const sum = {kcal:0, protein:0, carbs:0, fat:0};
+  const lines = ['FITNEX · Diario personale'];
+  let foodDays = 0, stepDays = 0, steps = 0, sets = 0;
+  let walkingSeconds = 0, walkingKm = 0, activeCalories = 0, estimates = 0;
+  for (const date of dates) {
+    const foods = state.foods.filter(entry => entry.date === date);
+    const lifts = state.workouts.filter(entry => entry.date === date);
+    const activities = cardio.filter(entry => entry.date === date);
+    const stepCount = state.steps?.[date];
+    const label = new Date(date + 'T12:00:00').toLocaleDateString('it-IT',
+      {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    lines.push('', label.toUpperCase());
+    if (!foods.length && !lifts.length && !activities.length && stepCount == null) {
+      lines.push('Nessuna registrazione');
+      continue;
+    }
+    const meals = new Set(['Colazione','Pranzo','Spuntini','Cena', ...foods.map(f=>f.meal)]);
+    for (const meal of meals) {
+      const entries = foods.filter(f=>f.meal===meal);
+      if (!entries.length) continue;
+      lines.push('', (meal || 'Altro') + ' · ' + fmt(mealTotals(date,meal)) + ' kcal');
+      for (const food of entries) {
+        const grams = num(food.grams);
+        const portion = key => fmt(num(food[key])*grams/100,1);
+        lines.push('• ' + food.name + ' · ' + fmt(grams,1) + ' g · ' + portion('kcal') +
+          ' kcal · P ' + portion('protein') + ' g · C ' + portion('carbs') + ' g · G ' + portion('fat') + ' g');
+      }
+    }
+    if (foods.length) {
+      foodDays++;
+      const totals = foodTotals(date);
+      for (const key of Object.keys(sum)) sum[key] += totals[key];
+      lines.push('', 'Totale alimenti · ' + fmt(totals.kcal) + ' kcal', diaryNutrition(totals));
+    } else lines.push('Nessun pasto registrato');
+    if (lifts.length) lines.push('', 'Allenamento');
+    for (const lift of lifts) {
+      const series = safeArr(lift.sets);
+      sets += series.length;
+      lines.push('• ' + lift.exercise + ' · ' + series.map(s =>
+        fmt(s.kg,2) + ' kg × ' + s.reps).join(', '));
+    }
+    if (stepCount != null || activities.length) lines.push('', 'Movimento');
+    if (stepCount != null) {
+      stepDays++;
+      steps += num(stepCount);
+      lines.push('Passi · ' + fmt(stepCount));
+    }
+    let dailyEnergy = 0, count = 0;
+    for (const activity of activities) {
+      const a = activity;
+      const parts = [a.sport, a.place, cardioClock(a.seconds,true), fmt(a.km,2)+' km',
+        fmt(a.km*3600/a.seconds,1)+' km/h'];
+      if (a.grade) parts.push('pendenza ' + fmt(a.grade,1) + '%');
+      if (a.sport === 'Camminata') {
+        walkingSeconds += a.seconds;
+        walkingKm += a.km;
+      }
+      if (Number.isFinite(a.kcal)) {
+        dailyEnergy += a.kcal;
+        count++;
+        parts.push('≈ ' + fmt(a.kcal) + ' kcal attive');
+      }
+      lines.push('• ' + parts.filter(Boolean).join(' · '));
+    }
+    activeCalories += dailyEnergy;
+    estimates += count;
+    if (count) lines.push('Calorie attive stimate · ≈ ' + fmt(dailyEnergy) + ' kcal per ' + count + ' attività con stima');
+    if (lifts.length || activities.length > count || (stepCount != null && !activities.length))
+      lines.push('Calorie delle altre attività e dei passi non conteggiate.');
+  }
+  if (dates.length > 1) {
+    lines.push('', 'TOTALI REGISTRATI · ' + foodDays + '/' + dates.length + ' giorni con pasti');
+    if (foodDays) lines.push(fmt(sum.kcal) + ' kcal dagli alimenti', diaryNutrition(sum));
+    if (stepDays) lines.push(fmt(steps) + ' passi in ' + stepDays + ' giorni con dati');
+    if (sets) lines.push(sets + ' serie di allenamento');
+    if (walkingSeconds) lines.push('Camminate · ' + cardioClock(walkingSeconds,true) + ' · ' + fmt(walkingKm,2) + ' km');
+    if (estimates) lines.push('Calorie attive · ≈ ' + fmt(activeCalories) + ' kcal per le sole attività con stima');
+  }
+  if (foodDays) lines.push('', 'P = proteine, C = carboidrati, G = grassi. Percentuali sulle calorie dei macro (4/4/9 kcal per grammo).');
+  return lines.join('\n');
+}
+
+function diaryPanel() {
+  const labels = [
+    ['Copia diario','Oggi','Ieri','Questa settimana','Ultimi 7 giorni','Copia','Anteprima'],
+    ['Copy diary','Today','Yesterday','This week','Last 7 days','Copy','Preview'],
+    ['Copier le journal','Aujourd’hui','Hier','Cette semaine','7 derniers jours','Copier','Aperçu']
+  ][Number(state.settings.lang)||0];
+  return `<section class="panel settings-card diary-panel">
+    <h2>${labels[0]}</h2>
+    <div class="diary-controls"><select aria-label="${labels[0]}" id="diary-period">
+      ${['today','yesterday','week','seven'].map((key,i)=>`<option value="${key}">${labels[i+1]}</option>`).join('')}
+    </select><button type="button" class="btn primary" id="diary-copy">${labels[5]}</button></div>
+    <details id="diary-preview"><summary>${labels[6]}</summary>
+      <textarea aria-label="${labels[6]}" readonly rows="10" id="diary-text">${escapeHTML(diaryReport('today'))}</textarea>
+    </details><small role="status" id="diary-status"></small></section>`;
+}
+document.addEventListener('change', event => {
+  if (event.target.id !== 'diary-period') return;
+  $('diary-text').value = diaryReport(event.target.value);
+  $('diary-status').textContent = '';
+});
+document.addEventListener('click', async event => {
+  if (!event.target.closest('#diary-copy')) return;
+  const text = $('diary-text'), status = $('diary-status'), preview = $('diary-preview');
+  text.value = diaryReport($('diary-period').value);
+  try {
+    await navigator.clipboard.writeText(text.value);
+    status.textContent = ['Diario copiato','Diary copied','Journal copié'][Number(state.settings.lang)||0];
+  } catch {
+    preview.open = true;
+    text.focus();
+    text.select();
+    text.setSelectionRange(0,text.value.length);
+    status.textContent = 'Tocca il testo selezionato e scegli Copia.';
+  }
+});
