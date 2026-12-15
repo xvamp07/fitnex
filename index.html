@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=21">
-  <link rel="stylesheet" href="./scanner.css?v=21">
+  <link rel="manifest" href="./manifest.webmanifest?v=24">
+  <link rel="stylesheet" href="./scanner.css?v=24">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=21">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=24">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=21">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=24">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,10 +55,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=21">
-<link rel="stylesheet" href="./activity.css?v=21">
-<link rel="stylesheet" href="./meals.css?v=21">
-<link rel="stylesheet" href="./studio.css?v=21">
+<link rel="stylesheet" href="./fitnex-extras.css?v=24">
+<link rel="stylesheet" href="./activity.css?v=24">
+<link rel="stylesheet" href="./meals.css?v=24">
+<link rel="stylesheet" href="./studio.css?v=24">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -97,13 +97,13 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 <div class="app-shell">
 <div class="right-area"><header class="mast"><button class="word" data-action="navigate" data-page="overview" aria-label="Fitnex, home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"><path d="m14 66 34-49 34 49H66L48 40 30 66Z"/><path d="m36 73 12-17 12 17Z"/></svg>FITNEX</button><nav class="side-nav" id="sideNav" aria-label="Navigazione principale"></nav><button class="icon-button" id="themeSwitch" aria-label="Cambia tema"></button></header>
 <main id="mainContent" class="page-content"></main>
-<footer class="app-footer"><span>FITNEX 5.2</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 5.3</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./plus.js?v=21"></script><script src="./home.js?v=21"></script><script src="./activity.js?v=21"></script><script src="./meals.js?v=21"></script><script>'use strict';
+<script src="./plus.js?v=24"></script><script src="./home.js?v=24"></script><script src="./activity.js?v=24"></script><script src="./meals.js?v=24"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -165,9 +165,47 @@ function renderNav(){const items=navItems.map(([page,i,label])=>`<button class="
 function render(){document.body.style.setProperty("--ink",palettes[state.settings.tone]||palettes.Titanium);document.body.dataset.theme=state.settings.theme==='light'?'light':'dark';$('themeSwitch').innerHTML=ico(state.settings.theme==='dark'?'sun':'moon');renderNav();const main=$('mainContent');main.innerHTML=({overview:renderOverview,nutrition:renderNutrition,workout:renderWorkout,analytics:renderAnalytics,settings:renderSettings}[view.page]||renderOverview)();syncFilm()}
 function go(page){if(!navItems.some(x=>x[0]===page))return;if(page==='overview')view.nutritionDate=TODAY();view.page=page;render();window.scrollTo({top:0,behavior:'instant'})}
 function sectionIntro(kicker,title,description,actions=''){return `<div class="page-heading"><div><div class="kicker">${ico('sparkle')} ${kicker}</div><h1 class="page-title">${title}</h1><p class="page-description">${description}</p></div>${actions?`<div class="heading-actions">${actions}</div>`:''}</div>`}
-function statTiles(day){const totals=foodTotals(day);return `<div class="stats-grid">${[
+function macroShares(totals){
+ const energy = [totals.protein * 4, totals.carbs * 4, totals.fat * 9];
+ const total = energy.reduce((sum,value)=>sum+value,0);
+ if(!total)return {total:0,protein:'—',carbs:'—',fat:'—'};
+ const exact = energy.map(value=>100*value/total);
+ const rounded = exact.map(Math.floor);
+ const order = [0,1,2].sort((a,b)=>(exact[b]-rounded[b])-(exact[a]-rounded[a]));
+ const remaining = 100-rounded.reduce((sum,value)=>sum+value,0);
+ for(let i=0;i<remaining;i++)rounded[order[i]]++;
+ const [protein,carbs,fat] = rounded.map(value=>value+'%');
+ return {total,protein,carbs,fat};
+}
+function macroChart(day,totals){
+ const end = new Date(day+'T12:00:00Z');
+ if(!Number.isFinite(end.getTime()))return '';
+ end.setUTCDate(end.getUTCDate()-6);
+ const start = end.toISOString().slice(0,10);
+ const week = {protein:0,carbs:0,fat:0};
+ for(const entry of state.foods){
+  if(entry.date>=start && entry.date<=day){
+   for(const key of Object.keys(week))week[key]+=num(entry[key])*num(entry.grams)/100;
+  }
+ }
+ const lang = Number(state.settings.lang)||0;
+ const [title,daily,weekly] = [
+  ['Calorie dai macro','Giorno','7 giorni'],
+  ['Calories from macros','Day','7 days'],
+  ['Calories des macros','Jour','7 jours']
+ ][lang] || ['Calorie dai macro','Giorno','7 giorni'];
+ function row(label,values){
+  const shares=macroShares(values);
+  const keys=['protein','carbs','fat'];
+  return `<div class="mix-row"><div class="mix-head"><b>${label}</b><span>${fmt(shares.total)} kcal</span></div>
+  <div class="mix-track" aria-hidden="true">${shares.total?keys.map(key=>`<i class="${key}" style="width:${shares[key]}"></i>`).join(''):''}</div>
+  <div class="mix-key">${keys.map((key,i)=>`<span><i class="${key}"></i>${['P',lang===2?'G':'C',lang===2?'L':lang===1?'F':'G'][i]} ${shares[key]}</span>`).join('')}</div></div>`;
+ }
+ return `<section class="span-12 panel panel-pad"><h3 style="margin:0 0 14px">${title}</h3><div class="mix-grid">${row(daily,totals)}${row(weekly+' · '+shortDate(start)+' – '+shortDate(day),week)}</div></section>`;
+}
+function statTiles(day){const totals=foodTotals(day),shares=macroShares(totals);return `<div class="stats-grid">${[
   ['Proteine',totals.protein,'protein',ico('bolt'),'g'],['Carboidrati',totals.carbs,'carbs',ico('target'),'g'],['Grassi',totals.fat,'fat',ico('apple'),'g']
-].map(([label,n,k,i,unit])=>{const target=totalSettings(k);return `<div class="stat-tile"><div class="stat-tile-head"><span class="meta-label">${label}</span><span class="stat-tile-icon">${i}</span></div><div class="stat-num">${fmt(n,1)} <small>${unit}</small></div><div class="stat-line"><span style="width:${pct(n,target)}%"></span></div><div class="stat-foot">${target?`${fmt(n,1)} / ${fmt(target)} g`:'Obiettivo non impostato'}</div></div>`}).join('')}</div>`}
+].map(([label,n,k,i,unit])=>{const target=totalSettings(k);return `<div class="stat-tile"><div class="stat-tile-head"><span class="meta-label">${label}</span><span class="stat-tile-icon">${i}</span></div><div class="stat-num">${fmt(n,1)} <small>${unit} · ${shares[k]}</small></div><div class="stat-line"><span style="width:${pct(n,target)}%"></span></div><div class="stat-foot">${target?`${fmt(n,1)} / ${fmt(target)} g`:'Obiettivo non impostato'}</div></div>`}).join('')}</div>`}
 function foodRow(f,editable=false){const kcal=num(f.grams)*num(f.kcal)/100,pro=num(f.grams)*num(f.protein)/100;const graphic=f.photo?`<img loading="lazy" src="${escapeHTML(f.photo)}" alt="Foto alimento">`:(FOOD_LIBRARY.find(x=>x.name===f.name)?.emoji||'🍽️');return `<div class="data-row"><span class="entry-icon">${graphic}</span><div class="row-info"><div class="row-title">${escapeHTML(f.name)}</div><div class="row-detail">${fmt(f.grams,1)} g · ${fmt(pro,1)} g proteine</div></div><div class="row-value">${fmt(kcal)}<small>kcal</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica alimento" aria-label="Modifica alimento" data-action="edit-food" data-id="${escapeHTML(f.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina alimento" aria-label="Elimina alimento" data-action="delete-food" data-id="${escapeHTML(f.id)}">${ico('trash')}</button></div>`:''}</div>`}
 function workRow(log,editable=false){const n=safeArr(log.sets).length,rep=safeArr(log.sets).map(s=>fmt(s.reps)).join(' / ');return `<div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">${escapeHTML(log.exercise)}</div><div class="row-detail">${shortDate(log.date)} · ${n} ${n===1?'serie':'serie'} · reps ${escapeHTML(rep||'—')}</div></div><div class="row-value">${fmt(bestKg(log),1)}<small>kg max</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica registrazione" aria-label="Modifica registrazione" data-action="edit-work" data-id="${escapeHTML(log.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina registrazione" aria-label="Elimina registrazione" data-action="delete-work" data-id="${escapeHTML(log.id)}">${ico('trash')}</button></div>`:''}</div>`}
 function barPlot(days){const data=days.map(d=>({d,total:foodTotals(d).kcal}));const max=Math.max(1,...data.map(x=>x.total));const short=['dom','lun','mar','mer','gio','ven','sab'];return `<div class="bar-plot" role="img" aria-label="Calorie registrate nei sette giorni recenti">${data.map(({d,total})=>{const parts=d.split('-');const date=new Date(+parts[0],+parts[1]-1,+parts[2]);return `<div class="bar-col ${total<=0?'no-data':''}" title="${shortDate(d)}: ${fmt(total)} kcal"><strong>${total?fmt(total):'—'}</strong><div class="bar" style="height:${total?Math.max(8,total/max*127):5}px"></div><span>${short[date.getDay()]}</span></div>`}).join('')}</div>`}
@@ -180,6 +218,7 @@ ${sectionIntro('Diario alimentare','Nutrizione','Aggiungi cibi, inserisci i gram
 <div class="section-grid">
 <div class="span-12 nutrition-banner"><div><span class="meta-label">ENERGIA REGISTRATA · ${escapeHTML(shortDate(day))}</span><div class="nutrition-total">${fmt(totals.kcal)} <small>kcal</small></div><span class="tagline">${logs.length} ${logs.length===1?'alimento registrato':'alimenti registrati'}</span></div><div class="nutrition-bar-wrap"><div class="nutrition-bar-head"><span>Obiettivo giornaliero</span><span>${goal?`${fmt(goal)} kcal`:'Non impostato'}</span></div><div class="nutrition-bar"><span style="width:${pct(totals.kcal,goal)}%"></span></div><div class="subtle-note" style="margin-top:10px">${goal?'Obiettivo indicativo e modificabile nelle impostazioni.':'Puoi impostare un riferimento personale nelle impostazioni.'}</div></div></div>
 <div class="span-12">${statTiles(day)}</div>
+${macroChart(day,totals)}
 <div class="span-12">${balance(day)}</div>${mealsPanel(day)}
 <div class="span-8 panel panel-pad">${sectionHead('Diario alimentare','I pasti della giornata',`<span class="muted-chip">${ico('calendar','sm')} ${escapeHTML(shortDate(day))}</span>`)}${MEALS.map(meal=>{const items=logs.filter(f=>f.meal===meal);return `<div class="meal-group"><div class="meal-head"><div class="meal-name"><span class="dot"></span>${meal}</div><span class="meal-kcal">${fmt(mealTotals(day,meal))} kcal</span></div><div class="meal-list">${items.length?items.slice().reverse().map(f=>foodRow(f,true)).join(''):`<div class="meal-empty">Nessun alimento registrato</div>`}</div></div>`}).join('')}</div>
 <div class="span-4"><div class="panel panel-pad" style="margin-bottom:17px">${sectionHead('Aggiunta rapida','Valori medi indicativi per 100 g')}<div class="quick-catalog">${['Mela (con buccia)','Banana','Riso bianco (cotto)','Petto di pollo (cotto)','Uovo intero (senza guscio)','Fiocchi d’avena (secchi)'].map(n=>`<button class="food-chip" data-action="add-food" data-food="${escapeHTML(n)}">${ico('plus')} ${escapeHTML(n)}</button>`).join('')}</div><p class="subtle-note" style="margin:15px 0 0">I valori cambiano per marca e preparazione. Se hai l'etichetta, usa i suoi numeri.</p></div><div class="panel panel-pad">${sectionHead('Foto del cibo','Per avere un diario anche visivo')}<div class="notice-box">${ico('camera')}<div>Puoi fotografare un alimento e allegare l'immagine alla registrazione. Il riconoscimento automatico richiede uno scanner configurato. Puoi sempre correggere grammi e ingredienti.</div></div><button class="btn full primary" style="margin-top:14px" data-action="scan-food">${ico('camera')} Apri Food Scanner</button></div></div>
@@ -312,7 +351,7 @@ async function prepareOffline(){
  if(preparing)return;
  preparing=true;
  try{
-  const shell=await caches.open('fitnex-app-shell-v23-casa');
+  const shell=await caches.open('fitnex-app-shell-v24-macros');
   if(!await shell.match('./index.html'))return;
   window.fitnexOfflineReady=true;
   window.movieStatus='';
@@ -346,10 +385,10 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
   if(label)label.textContent='DATI LOCALI';
 }
 </script>
-<script defer src="./scanner.js?v=21"></script>
+<script defer src="./scanner.js?v=24"></script>
 
-<script defer src="./fitnex-extras.js?v=21"></script>
-<script src="./language.js?v=21"></script><script>
+<script defer src="./fitnex-extras.js?v=24"></script>
+<script src="./language.js?v=24"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -560,7 +599,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=23');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=24');
 }else if(updateCasaRoutines()){
  render();
 }

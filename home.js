@@ -7,9 +7,9 @@ function renderOverview(){
  const active=new Set([...cardio,...strength].map(x=>x.date));
  const km=cardio.reduce((sum,a)=>sum+a.km,0);
  const sets=strength.reduce((sum,w)=>sum+safeArr(w.sets).length,0);
+ const shares=macroShares(totals);
  const macro=[['protein','Proteine'],['carbs','Carboidrati'],['fat','Grassi']].map(([key,label])=>{
-  const target=totalSettings(key);
-  return `<div class="macro"><span>${label}</span><b>${fmt(totals[key],1)}${target?' / '+fmt(target):''} g</b><i><em style="width:${pct(totals[key],target)}%"></em></i></div>`;
+  return `<div class="macro"><span>${label}</span><b>${fmt(totals[key],1)} g · ${shares[key]}</b><i><em style="width:${shares.total?shares[key]:'0%'}"></em></i></div>`;
  }).join('');
  const link=(page,label)=>`<button class="jump" data-action="navigate" data-page="${page}" aria-label="${label}">${ico('arrow')}</button>`;
  return `<section class="cinema" aria-label="Allenamento">
