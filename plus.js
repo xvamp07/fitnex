@@ -4,8 +4,147 @@ function colors(){return `<label class="field">Lingua<select id="language">${['I
 document.addEventListener('change',e=>{if(e.target.id==='language'){state.settings.lang=Number(e.target.value);saveState();location.reload()}})
 function historyRows(){return state.workouts.slice().reverse().filter(w=>w.date===(logDay||TODAY())&&w.exercise.toLowerCase().includes(logQuery.toLowerCase())).map(w=>workRow(w,true)).join('')||'Nessun esercizio per questa ricerca.'}
 function journal(){return `<section class="span-12 panel panel-pad"><h2>Registro esercizi</h2><label class="field">Giorno<input type="date" id="logDay" value="${logDay||TODAY()}"></label><label class="field">Cerca nel giorno<input id="logQuery" placeholder="Es. squat" value="${escapeHTML(logQuery)}"></label><div id="records" style="max-height:340px;overflow:auto;padding:12px 0">${historyRows()}</div></section>`}
-function progress(name){const rows=state.workouts.filter(w=>w.exercise.trim().toLowerCase()===name.trim().toLowerCase()).sort(sessionDateSort);return rows.length?'<b>'+escapeHTML(name)+'</b> · Miglior carico per registrazione<div class="chart-wrap">'+lineChart(rows.slice(-12))+'</div>'+rows.slice(-3).reverse().map(w=>shortDate(w.date)+' · '+w.sets.map(s=>fmt(s.kg,1)+' kg × '+fmt(s.reps)).join(', ')).join('<br>'):'Nessuna serie precedente'}
-function finder(){return `<section class="panel panel-pad"><h2>Progressione dei carichi</h2><label class="field">Cerca esercizio<input type="search" id="findLift" placeholder="Scrivi squat…" value="${escapeHTML(view.selectedExercise)}"></label><div id="matches"></div><div id="curve">${progress(view.selectedExercise)}</div></section>`}
+function progress(name){const rows=liftHistory(name);return rows.length?'<b>'+escapeHTML(name)+'</b> · Miglior carico per registrazione<div class="chart-wrap">'+lineChart(rows.slice(-12))+'</div>'+rows.slice(-3).reverse().map(w=>shortDate(w.date)+' · '+w.sets.map(s=>fmt(s.kg,1)+' kg × '+fmt(s.reps)).join(', ')).join('<br>'):'Nessuna serie precedente'}
+
+function liftKey(name) {
+  return String(name ?? '').trim().replace(/\s+/g,' ').toLowerCase();
+}
+
+function liftHistory(name) {
+  const key = liftKey(name);
+  return key ? state.workouts.filter(w => liftKey(w.exercise) === key && safeArr(w.sets).length).sort(sessionDateSort) : [];
+}
+
+function liftDate(day) {
+  const locale = ['it-IT','en-GB','fr-FR'][Number(state.settings.lang)||0];
+  return escapeHTML(new Date(day+'T12:00:00').toLocaleDateString(locale,{day:'numeric',month:'short'}));
+}
+
+function liftPlot(rows, values) {
+  const last = values.slice(-10);
+  const low = Math.min(...last), high = Math.max(...last);
+  const points = last.map((v,i)=>[36 + 238*i/(last.length-1), high===low ? 42 : 73-62*(v-low)/(high-low)]);
+  const path = points.map(p=>p.join(',')).join(' ');
+  return `<div class="lift-plot">
+    <svg viewBox="0 0 280 84" aria-hidden="true">
+      <path d="M36 11H274M36 42H274M36 73H274" stroke="currentColor" opacity=".16" stroke-dasharray="3 4"/>
+      <g fill="currentColor" font-size="10">
+        ${high===low ? `<text x="0" y="45">${fmt(high,2)}</text>` : `<text x="0" y="14">${fmt(high,2)}</text><text x="0" y="76">${fmt(low,2)}</text>`}
+      </g>
+      <polygon points="36,83 ${path} 274,83" fill="currentColor" opacity=".065"/>
+      <polyline points="${path}" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6" fill="none" pathLength="1"/>
+      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===last.length-1?4.6:3}" fill="currentColor"><title>${liftDate(rows[rows.length-last.length+i].date)} · ${fmt(last[i],2)}</title></circle>`).join('')}
+    </svg>
+    <div><span>${liftDate(rows[rows.length-last.length].date)}</span><span>${liftDate(rows[rows.length-1].date)}</span></div>
+  </div>`;
+}
+
+function liftStats(name) {
+  const rows = liftHistory(name);
+  if (!rows.length) return `<div class="lift-empty">${ico('trending')}<span>Registra la prima serie per vedere qui i tuoi progressi.</span></div>`;
+  // For unweighted exercises, compare the highest rep count in a single set.
+  const weighted = rows.some(w=>bestKg(w)>0);
+  const values = rows.map(w=>weighted ? bestKg(w) : Math.max(...w.sets.map(s=>num(s.reps))));
+  const unit = weighted ? 'kg' : 'rep';
+  const latest = values[values.length-1];
+  const change = rows.length>1 ? Math.round((latest - values[values.length-2])*100)/100 : null;
+  const sets = w=>weighted ? notesSeries(w.sets) : w.sets.map(s=>fmt(s.reps)).join(' / ')+' rep';
+  return `<div class="lift-stats">
+    <div class="lift-caption">${weighted?'Carico massimo per registrazione':'Ripetizioni massime per serie'}</div>
+    <div class="lift-metrics">
+      <div><span>Ultimo</span><strong>${fmt(latest,2)} <small>${unit}</small></strong></div>
+      <div><span>Massimo</span><strong>${fmt(Math.max(...values),2)} <small>${unit}</small></strong></div>
+      <div><span>Variazione</span><strong>${rows.length<2?'—':`${change>0?'+':''}${fmt(change,2)} <small>${unit}</small>`}</strong></div>
+    </div>
+    ${rows.length>1 ? liftPlot(rows,values) : '<p class="lift-next">Il grafico apparirà dalla seconda registrazione.</p>'}
+    <div class="lift-recent">
+      ${rows.slice(-3).reverse().map(w=>`<div><time datetime="${escapeHTML(w.date)}">${liftDate(w.date)}</time><span>${escapeHTML(sets(w))}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function routineLift(routine,ex,index) {
+  const open = view.openLift?.routine === routine.id && view.openLift?.id === ex.id;
+  const name = escapeHTML(ex.name), rid = escapeHTML(routine.id), eid = escapeHTML(ex.id);
+  return `<div class="lift-item${open?' is-open':''}">
+    <div class="exercise-line">
+      <button type="button" class="lift-toggle" id="lift-btn-${index}" data-action="toggle-lift" data-exercise="${name}" data-routine="${rid}" data-id="${eid}" aria-expanded="${open}" aria-controls="lift-panel-${index}">
+        <span class="lift-label"><span class="exercise-name">${name}</span>
+          <span class="exercise-target">${fmt(ex.sets)} × ${escapeHTML(ex.reps)}</span>
+        </span>${ico('chevron','lift-arrow')}
+      </button>
+      <button class="btn sm primary lift-log" data-action="log-work" data-exercise="${name}" data-routine="${rid}">${ico('plus','sm')} Log</button>
+    </div>
+    <div class="lift-panel" id="lift-panel-${index}" role="region" aria-labelledby="lift-btn-${index}" ${open?'':'inert aria-hidden="true"'}>
+      <div class="lift-inner">
+        <div class="lift-data">${open?liftStats(ex.name):''}</div>
+        <div class="lift-tools">
+          <button type="button" data-action="edit-routine-exercise" data-routine="${rid}" data-id="${eid}">${ico('edit','sm')} Modifica esercizio</button>
+          <button type="button" data-action="remove-routine-exercise" data-routine="${rid}" data-id="${eid}" aria-label="Rimuovi esercizio">${ico('trash','sm')}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleLift(button) {
+  const item = button.closest('.lift-item');
+  const current = item.parentElement.querySelector('.lift-item.is-open');
+  const panel = item.querySelector('.lift-panel');
+  const before = item.getBoundingClientRect().top;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (current) {
+    current.querySelector('.lift-toggle').setAttribute('aria-expanded','false');
+    const old = current.querySelector('.lift-panel');
+    old.setAttribute('inert','');
+    old.setAttribute('aria-hidden','true');
+    current.classList.remove('is-open');
+    view.openLift = null;
+    if (item === current) return;
+    // Keep the new row anchored under the finger when a panel above it closes.
+    old.getAnimations().forEach(a=>a.finish());
+    const shift = item.getBoundingClientRect().top - before;
+    if (shift) window.scrollBy({top:shift,behavior:'instant'});
+  }
+  const {exercise,routine,id} = button.dataset;
+  view.openLift = {routine,id};
+  view.selectedExercise = exercise;
+  panel.querySelector('.lift-data').innerHTML = liftStats(exercise);
+  panel.removeAttribute('inert');
+  panel.removeAttribute('aria-hidden');
+  button.setAttribute('aria-expanded','true');
+  item.classList.add('is-open');
+  // Reveal the graph even when tapping the last exercise just above the tab bar.
+  const bounds = button.getBoundingClientRect();
+  const bottom = Math.min(innerHeight,$('mobileNav').getBoundingClientRect().top || innerHeight);
+  const overflow = bounds.bottom + panel.firstElementChild.scrollHeight + 24 - bottom;
+  const delta = Math.min(overflow, bounds.top-24);
+  if (delta>0 || bounds.top<0) window.scrollBy({top:bounds.top<0?bounds.top-24:delta,behavior:reduce?'instant':'smooth'});
+}
+
+function liftMatches(query='') {
+  const key = liftKey(query);
+  const names = new Map();
+  for (const w of state.workouts) {
+    const k = liftKey(w.exercise);
+    if (k && k.includes(key) && !names.has(k)) names.set(k,w.exercise.trim());
+  }
+  return [...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>`<button type="button" class="btn sm exercise-name" data-lift="${escapeHTML(n)}">${escapeHTML(n)}</button>`).join('');
+}
+
+function finder() {
+  const inPlan = view.page==='workout' && state.routines.some(r=>safeArr(r.exercises).length);
+  if (inPlan && !state.workouts.length) return '';
+  const selected = liftHistory(view.selectedExercise).length ? view.selectedExercise : '';
+  const content = `<div class="lift-library">
+    <label class="field">Cerca esercizio<input type="search" id="findLift" placeholder="Scrivi squat…" value="${escapeHTML(selected)}"></label>
+    <div id="matches">${liftMatches()}</div>
+    <div id="curve">${selected ? liftStats(selected) : ''}</div>
+  </div>`;
+  return inPlan ? `<details class="panel panel-pad lift-archive"><summary>Tutti gli esercizi registrati</summary>${content}</details>` :
+    `<section class="panel panel-pad"><h2>Progressione dei carichi</h2>${content}</section>`;
+}
+
 function balance(day){
  const st=state.settings,n=foodTotals(day).kcal,g=totalSettings('calories'),m=st.adult?totalSettings('maintenance'):null;
  return `<section class="panel panel-pad plus"><h2>Il mio giorno</h2><p>${fmt(n)} kcal registrate ${g?' · '+fmt(Math.abs(g-n))+' kcal '+(g>=n?'al riferimento':'oltre il riferimento'):''}</p>
@@ -27,12 +166,15 @@ document.addEventListener('input',e=>{const x=e.target;
  if(x.name==='adult')$('adultFields').disabled=$('adultFields').hidden=!x.checked;
  if(x.id==='logDay'||x.id==='logQuery'){logDay=$('logDay').value;logQuery=$('logQuery').value;$('records').innerHTML=historyRows()}
  if(x.closest('#workoutForm')&&x.name==='exercise')$('liftPreview').innerHTML=progress(x.value);
- if(x.id==='findLift'){$('matches').innerHTML=exerciseNames().filter(n=>n.toLowerCase().includes(x.value.toLowerCase())).map(n=>'<button class="btn" data-lift="'+escapeHTML(n)+'">'+escapeHTML(n)+'</button>').join('');$('curve').innerHTML=progress(x.value)}
+ if(x.id==='findLift'){
+   $('matches').innerHTML=liftMatches(x.value);
+   $('curve').innerHTML=liftHistory(x.value).length?liftStats(x.value):'';
+ }
 });
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tone){state.settings.tone=b.dataset.tone;saveState();render()}
  if(b.hasAttribute('data-walk'))walk($('stepsForm').dataset.day);
- if(b.dataset.lift){view.selectedExercise=$('findLift').value=b.dataset.lift;$('matches').replaceChildren();$('curve').innerHTML=progress(b.dataset.lift)}
+ if(b.dataset.lift){view.selectedExercise=$('findLift').value=b.dataset.lift;$('curve').innerHTML=liftStats(b.dataset.lift)}
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.id==='stepsForm'){
    e.preventDefault();

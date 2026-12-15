@@ -96,6 +96,19 @@ Crea scheda|Create plan|Créer un programme
 Dettagli scheda|Plan details|Détails du programme
 Nessuna scheda selezionata|No plan selected|Aucun programme sélectionné
 Progressione dei carichi|Weight history|Évolution des charges
+Tocca il nome di un esercizio per vedere i progressi.|Tap an exercise name to see your progress.|Touche le nom d’un exercice pour voir tes progrès.
+Tutti gli esercizi registrati|All logged exercises|Tous les exercices enregistrés
+Registra la prima serie per vedere qui i tuoi progressi.|Log your first set to see your progress here.|Enregistre ta première série pour voir tes progrès ici.
+Il grafico apparirà dalla seconda registrazione.|Your chart will appear after the second entry.|Le graphique apparaîtra dès la deuxième saisie.
+Carico massimo per registrazione|Heaviest weight per entry|Charge maximale par saisie
+Ripetizioni massime per serie|Most reps in a set|Répétitions maximales par série
+Ultimo|Latest|Dernier
+Massimo|Highest|Maximum
+Variazione|Change|Variation
+Modifica esercizio|Edit exercise|Modifier l’exercice
+Rimuovi esercizio|Remove exercise|Retirer l’exercice
+Aggiungi esercizio|Add exercise|Ajouter un exercice
+Scrivi squat…|Type squat…|Écris squat…
 Cerca esercizio|Find exercise|Rechercher un exercice
 Nessuna serie precedente|No previous sets|Aucune série précédente
 Miglior carico per registrazione|Heaviest weight per entry|Charge maximale par saisie
