@@ -34,7 +34,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.hasAttribute('data-walk'))walk($('stepsForm').dataset.day);
  if(b.dataset.lift){view.selectedExercise=$('findLift').value=b.dataset.lift;$('matches').replaceChildren();$('curve').innerHTML=progress(b.dataset.lift)}
 });
-document.addEventListener('submit',e=>{const f=e.target;if(f.id==='stepsForm'){e.preventDefault();(state.steps??={})[f.dataset.day]=+f.elements.steps.value;if(saveState())showToast('Passi salvati')}
+document.addEventListener('submit',e=>{const f=e.target;if(f.id==='stepsForm'){
+   e.preventDefault();
+   const previous = state.steps;
+   state.steps = {...previous,[f.dataset.day]:Number(f.elements.steps.value)};
+   if (saveState()) showToast('Passi salvati');
+   else state.steps = previous;
+ }
  if(f.id==='settingsForm'){const a=f.elements;Object.assign(state.settings,{adult:a.adult.checked,intent:a.intent.value,maintenance:+a.maintenance.value,mass:+a.mass.value})}},true);
 
 function diaryDates(period) {

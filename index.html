@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=29">
-  <link rel="stylesheet" href="./scanner.css?v=29">
+  <link rel="manifest" href="./manifest.webmanifest?v=30">
+  <link rel="stylesheet" href="./scanner.css?v=30">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=29">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=30">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=29">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=30">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,10 +55,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=29">
-<link rel="stylesheet" href="./activity.css?v=29">
-<link rel="stylesheet" href="./meals.css?v=29">
-<link rel="stylesheet" href="./studio.css?v=29">
+<link rel="stylesheet" href="./fitnex-extras.css?v=30">
+<link rel="stylesheet" href="./activity.css?v=30">
+<link rel="stylesheet" href="./meals.css?v=30">
+<link rel="stylesheet" href="./studio.css?v=30">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -104,13 +104,13 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
   </section>
   <div id="mainContent"></div>
 </main>
-<footer class="app-footer"><span>FITNEX 5.8</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 5.9</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./plus.js?v=29"></script><script src="./home.js?v=29"></script><script src="./activity.js?v=29"></script><script src="./meals.js?v=29"></script><script>'use strict';
+<script src="./plus.js?v=30"></script><script src="./home.js?v=30"></script><script src="./activity.js?v=30"></script><script src="./meals.js?v=30"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -180,6 +180,10 @@ function render(){
   homeStage.hidden = !onHome;
   homeStage.classList.toggle('cinema',onHome);
   $('mainContent').innerHTML = page();
+  if (view.page === 'settings') {
+    updateConnectionIndicator();
+    if (window.fitnexOfflineReady) prepareOffline();
+  }
   syncFilm();
 }
 function go(page){
@@ -275,12 +279,16 @@ ${activitySummary()}
 </div>`}
 function renderSettings(){const st=state.settings;const input=(name,label,placeholder)=>`<label class="field"><span>${label}</span><input name="${name}" type="number" min="1" max="10000" step="1" value="${st[name]===null||st[name]===undefined?'':escapeHTML(st[name])}" placeholder="${placeholder}"></label>`;return `
 ${sectionIntro('Profilo','Impostazioni','Personalizza FITNEX e gestisci i tuoi dati in modo sicuro.')}
+<section id="offline-status" role="status" aria-live="polite">
+  ${ico('download')}<div><strong></strong><small>Fitnex 5.9</small></div>
+  <button class="btn sm" type="button" id="offline-retry" hidden></button>
+</section>
 ${diaryPanel()}${colors()}<div class="settings-grid">
 <div class="panel settings-card"><h2>Riferimenti giornalieri</h2><p>Sono facoltativi. La dashboard funziona anche senza obiettivi numerici.</p><form id="settingsForm">${prefs()}<div class="field-grid">${input('calories','Calorie (kcal)','Nessun obiettivo')}${input('protein','Proteine (g)','Facoltativo')}${input('carbs','Carboidrati (g)','Facoltativo')}${input('fat','Grassi (g)','Facoltativo')}</div><div class="setting-divider"></div><p class="subtle-note">FITNEX non calcola quante calorie “devi” mangiare. Se sei minorenne, evita obiettivi restrittivi scelti solo da un'app: per impostazioni personalizzate affidati a un professionista della nutrizione qualificato.</p><button class="btn primary" type="submit" style="margin-top:16px">${ico('check')} Salva riferimenti</button></form></div>
 <div class="panel settings-card"><h2>Privacy & backup</h2><p>I tuoi pasti e allenamenti restano nel browser. GitHub Pages pubblica il codice, non crea un account né sincronizza i dispositivi.</p><div class="notice-box">${ico('shield')}<div>Per evitare di perdere i progressi, esporta periodicamente un backup. I dati possono sparire cancellando quelli del browser.</div></div><div class="setting-divider"></div><div class="setting-actions"><button class="btn primary" data-action="export">${ico('download')} Esporta backup</button><button class="btn" data-action="import">${ico('upload')} Importa backup</button></div><input type="file" accept="application/json,.json" id="importInput" hidden><div class="setting-divider"></div><button class="btn danger sm" data-action="clear-data">${ico('trash')} Cancella tutti i dati</button></div>
 <div class="panel settings-card"><h2>Aspetto</h2><p>Usa FITNEX come preferisci.</p><div class="settings-row"><div><h3>Tema</h3><p>Scuro o chiaro</p></div><button class="btn" data-action="toggle-theme">${ico(st.theme==='dark'?'sun':'moon')} ${st.theme==='dark'?'Passa a chiaro':'Passa a scuro'}</button></div><div class="setting-divider"></div><div class="settings-row"><div><h3>Valori alimentari</h3><p>I valori rapidi sono indicativi e per 100 g.</p></div>${ico('apple','lg')}</div></div>
-<div class="panel settings-card"><h2>Disponibile offline</h2><p>Quando compare <strong>OFFLINE PRONTO</strong> nella versione installata, puoi usare FITNEX senza Internet, anche per registrare pasti, serie e carichi.</p><div class="notice-box">${ico('shield')}<div>Le registrazioni sono salvate <strong>solo su questo dispositivo</strong>. Non si sincronizzano automaticamente con un altro telefono o con il PC. Non cancellare i dati del sito e crea un backup periodico in Impostazioni</div></div><div class="setting-divider"></div><p class="subtle-note">Per installare su iPhone: apri FITNEX da Safari mentre sei online, tocca Condividi → Aggiungi alla schermata Home. Aprila una prima volta online prima di provare la modalità aereo.</p></div>
-<div class="panel settings-card"><h2>Fitnex 4</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
+<div class="panel settings-card"><h2>Disponibile offline</h2><p>Controlla lo stato in alto. Puoi registrare pasti e allenamenti senza rete quando l’app è pronta. Il riconoscimento delle foto richiede Internet.</p><div class="notice-box">${ico('shield')}<div>Le registrazioni sono salvate <strong>solo su questo dispositivo</strong>. Non si sincronizzano automaticamente con un altro telefono o con il PC. Non cancellare i dati del sito e crea un backup periodico in Impostazioni</div></div><div class="setting-divider"></div><p class="subtle-note">Per installare su iPhone: apri FITNEX da Safari mentre sei online, tocca Condividi → Aggiungi alla schermata Home. Aprila una prima volta online prima di provare la modalità aereo.</p></div>
+<div class="panel settings-card"><h2>Fitnex 5.9</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
 </div>`}
 function openModal(title,subtitle,body,submitText,formId,width=''){const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(first)first.focus()},0)}
 function closeModal(){view.modal=null;view.photo=null;$('modalHost').replaceChildren();document.body.style.overflow=''}
@@ -296,9 +304,29 @@ function updateFoodPreview(){if(!$('foodGrams'))return;const g=Math.max(0,num($(
 function applyFoodPreset(name){const item=allFoodCatalog().find(x=>x.name===name);if(!item)return;for(const [key,id] of [['name','foodName'],['kcal','foodKcal'],['protein','foodProtein'],['carbs','foodCarbs'],['fat','foodFat']])$(id).value=item[key];updateFoodPreview();$('foodGrams').focus();$('foodGrams').select()}
 async function compressPhoto(file){if(!file.type.startsWith('image/'))throw Error('Seleziona una foto valida.');if(file.size>18*1024*1024)throw Error('Foto troppo grande (massimo 18 MB).');const img=new Image();const uri=URL.createObjectURL(file);try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=uri});const scale=Math.min(1,340/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)throw Error('Anteprima foto non disponibile.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const result=canvas.toDataURL('image/jpeg',.63);if(result.length>210000)throw Error('Foto troppo grande da salvare. Prova con un’immagine più leggera.');return result}finally{URL.revokeObjectURL(uri)}}
 function saveFood(form){const f=Object.fromEntries(new FormData(form).entries());const item={id:view.modal?.id||sid(),name:String(f.name||'').trim(),grams:Number(f.grams),date:String(f.date),meal:String(f.meal),kcal:Number(f.kcal),protein:Number(f.protein),carbs:Number(f.carbs),fat:Number(f.fat),note:String(f.foodNote||'').trim().slice(0,600),photo:view.photo||null};if(!item.name||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!MEALS.includes(item.meal)||!Number.isFinite(item.grams)||item.grams<=0||item.grams>20000||!['kcal','protein','carbs','fat'].every(k=>Number.isFinite(item[k])&&item[k]>=0&&item[k]<=(k==='kcal'?1000:100))){showToast('Controlla nome, grammi e valori nutrizionali.');return}
-const index=state.foods.findIndex(x=>x.id===item.id);if(index>=0)state.foods[index]=item;else state.foods.push(item);
-if(f.saveCustom==='on'){const custom={name:item.name,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat,emoji:'🍽️'};const idx=state.customFoods.findIndex(x=>x.name.toLocaleLowerCase('it')===item.name.toLocaleLowerCase('it'));if(idx>=0)state.customFoods[idx]=custom;else state.customFoods.push(custom)}
-view.nutritionDate=item.date;if(!saveState()){showToast('Salvataggio non riuscito: esporta i dati e rimuovi foto vecchie.');return}closeModal();render();showToast('Alimento salvato nel diario.')}
+  const previousFoods = state.foods;
+  const previousCustom = state.customFoods;
+  const index = previousFoods.findIndex(food=>food.id === item.id);
+  state.foods = previousFoods.slice();
+  if (index >= 0) state.foods[index] = item;
+  else state.foods.push(item);
+  if (f.saveCustom === 'on') {
+    const custom = {name:item.name,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat,emoji:'🍽️'};
+    const match = previousCustom.findIndex(food=>food.name.toLocaleLowerCase('it') === item.name.toLocaleLowerCase('it'));
+    state.customFoods = previousCustom.slice();
+    if (match >= 0) state.customFoods[match] = custom;
+    else state.customFoods.push(custom);
+  }
+  if (!saveState()) {
+    state.foods = previousFoods;
+    state.customFoods = previousCustom;
+    return;
+  }
+  view.nutritionDate = item.date;
+  closeModal();
+  render();
+  showToast('Alimento salvato nel diario.');
+}
 function openRoutineModal(id=null){const current=state.routines.find(r=>r.id===id);view.modal={type:'routine',id:current?.id||null};openModal(current?'Modifica scheda':'Nuova scheda','Organizza gli esercizi con il nome che preferisci.',`<form id="routineForm" class="stack"><label class="field">Nome della scheda<input name="name" maxlength="70" required placeholder="Es. Upper A, Lower B" value="${escapeHTML(current?.name||'')}"></label><p class="subtle-note">Dopo il salvataggio potrai aggiungere gli esercizi con serie e ripetizioni previste.</p></form>`,current?'Salva scheda':'Crea scheda','routineForm')}
 function saveRoutine(form){const name=String(new FormData(form).get('name')||'').trim();if(!name){showToast('Inserisci un nome.');return}let routine=state.routines.find(r=>r.id===view.modal?.id);if(routine)routine.name=name;else{routine={id:sid(),name,exercises:[]};state.routines.push(routine)}view.selectedRoutine=routine.id;saveState();closeModal();go('workout');showToast('Scheda salvata.')}
 function openRoutineExerciseModal(routineId,exerciseId=null){const r=state.routines.find(x=>x.id===routineId);if(!r)return;const prev=safeArr(r.exercises).find(x=>x.id===exerciseId);view.modal={type:'routine-exercise',routineId,id:prev?.id||null};openModal(prev?'Modifica esercizio':'Aggiungi esercizio',`Scheda: ${escapeHTML(r.name)}`,`<form id="routineExerciseForm" class="stack"><label class="field">Esercizio<input name="name" required maxlength="85" list="exerciseHints" value="${escapeHTML(prev?.name||'')}" placeholder="Es. Incline Bench Press"></label><datalist id="exerciseHints">${[...new Set([...exerciseNames(),...EXERCISES])].map(x=>`<option value="${escapeHTML(x)}"></option>`).join('')}</datalist><div class="field-grid"><label class="field">Numero di serie<input type="number" name="sets" required min="1" max="20" step="1" value="${escapeHTML(prev?.sets||3)}"></label><label class="field">Target ripetizioni<input name="reps" maxlength="30" required value="${escapeHTML(prev?.reps||'8–12')}" placeholder="Es. 8–12"></label></div></form>`,prev?'Salva esercizio':'Aggiungi','routineExerciseForm')}
@@ -382,58 +410,110 @@ window.fitnexStoreScan=async function(entries,meta){
 // Initial save locks migrated v1 records into the new storage key while preserving v1 backup.
 saveState();render();
 // Installazione offline: il Service Worker conserva i file dell'app sul dispositivo.
+const offlineLabels = [
+  {ready:'App pronta offline',video:'Video pronto',checking:'Verifica offline…',loading:'Scarico il video…',
+   missing:'Video da scaricare',incomplete:'App da preparare',retry:'Riprova',network:'Collegati a Internet per completare il download.',file:'File locale'},
+  {ready:'App ready offline',video:'Video ready',checking:'Checking offline access…',loading:'Downloading video…',
+   missing:'Video download needed',incomplete:'App not ready',retry:'Retry',network:'Connect to the internet to finish the download.',file:'Local file'},
+  {ready:'Application prête hors ligne',video:'Vidéo prête',checking:'Vérification hors ligne…',loading:'Téléchargement de la vidéo…',
+   missing:'Vidéo à télécharger',incomplete:'Application à préparer',retry:'Réessayer',network:'Connectez-vous pour terminer le téléchargement.',file:'Fichier local'}
+];
+let preparing = false;
+let offlinePhase = 'checking';
 function updateConnectionIndicator(){
-  const caption=document.getElementById('connectionCaption');
-  const dot=document.getElementById('networkDot');
-  if(!caption||!dot)return;
-  const isOffline=!navigator.onLine;
-  dot.classList.toggle('offline',isOffline);
-  caption.textContent=isOffline?'OFFLINE · DATI LOCALI':(window.fitnexOfflineReady?(window.movieStatus||'APP PRONTA · SCARICO VIDEO'):'PREPARAZIONE OFFLINE');
-  caption.title=isOffline?'I pasti e gli allenamenti vengono registrati su questo dispositivo':(window.fitnexOfflineReady?'FITNEX può aprirsi senza connessione':'Attendi la preparazione dei file per l’uso offline');
+  const labels = offlineLabels[Number(state.settings.lang)] || offlineLabels[0];
+  const ready = offlinePhase === 'ready';
+  const unavailable = offlinePhase === 'incomplete' || offlinePhase === 'missing';
+  const title = window.fitnexOfflineReady ? labels.ready : labels[offlinePhase];
+  const message = window.fitnexOfflineReady ? title + ' · ' + (ready ? labels.video : labels[offlinePhase]) : title;
+  $('networkDot').classList.toggle('offline', !navigator.onLine);
+  $('connectionCaption').textContent = message;
+  const panel = $('offline-status');
+  if (!panel) return;
+  panel.dataset.ready = String(ready);
+  panel.querySelector('strong').textContent = message;
+  panel.querySelector('small').textContent = unavailable && !navigator.onLine ? labels.network :
+    'Fitnex 5.9 · ' + (navigator.onLine ? 'Online' : 'Offline');
+  const retry = $('offline-retry');
+  retry.hidden = !(unavailable && navigator.onLine);
+  retry.textContent = labels.retry;
 }
-let preparing=false;
-async function prepareOffline(){
- if(preparing)return;
- preparing=true;
- try{
-  const shell=await caches.open('fitnex-app-shell-v29-today');
-  if(!await shell.match('./index.html'))return;
-  window.fitnexOfflineReady=true;
-  window.movieStatus='';
-  updateConnectionIndicator();
-  const media=await caches.open('fitnex-film-1206');
-  const url=new URL('film.mp4',location.href).href;
-  if(!await media.match(url)){
-   const response=await fetch(url);
-   if(response.status!==200||!(response.headers.get('content-type')||'').includes('video/mp4'))throw Error('Video');
-   await media.put(url,response);
-  }
-  await localFilm();
-  window.movieStatus='OFFLINE PRONTO · VIDEO INCLUSO';
- }catch(e){window.movieStatus='APP PRONTA · VIDEO DA SCARICARE';}
- finally{preparing=false;updateConnectionIndicator()}
-}
-window.addEventListener('online',()=>{updateConnectionIndicator();prepareOffline()});
-navigator.serviceWorker?.addEventListener('controllerchange',prepareOffline);
-window.addEventListener('pageshow',()=>{if(window.fitnexOfflineReady)prepareOffline()});
-window.addEventListener('offline',updateConnectionIndicator);
-updateConnectionIndicator();
-if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol)){
-  window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
-      .then(()=>navigator.serviceWorker.ready)
-      .then(prepareOffline)
-      .catch(err=>{console.warn('FITNEX offline non disponibile:',err);const label=document.getElementById('connectionCaption');if(label&&navigator.onLine)label.textContent='ONLINE · OFFLINE NON PRONTO';});
-  });
-}else{
-  const label=document.getElementById('connectionCaption');
-  if(label)label.textContent='DATI LOCALI';
-}
-</script>
-<script defer src="./scanner.js?v=29"></script>
 
-<script defer src="./fitnex-extras.js?v=29"></script>
-<script src="./language.js?v=29"></script><script>
+async function prepareOffline(repair = false){
+  if (preparing || offlinePhase === 'file') return;
+  preparing = true;
+  offlinePhase = 'checking';
+  window.fitnexOfflineReady = false;
+  window.movieStatus = '';
+  updateConnectionIndicator();
+  try {
+    const shell = await caches.open('fitnex-app-shell-v30-offline');
+    const required = ['index.html','film.jpg',...Array.from(document.querySelectorAll('script[src],link[rel=stylesheet]'),node=>node.src || node.href)];
+    const cached = new Set((await shell.keys()).map(request=>request.url));
+    const missing = required.filter(path=>!cached.has(new URL(path,location.href).href));
+    if (missing.length && repair === true && navigator.onLine && navigator.serviceWorker.controller) {
+      await shell.addAll(missing.map(path=>new Request(path,{cache:'reload'})));
+    } else if (missing.length) {
+      offlinePhase = 'incomplete';
+      return;
+    }
+    window.fitnexOfflineReady = true;
+    offlinePhase = 'loading';
+    updateConnectionIndicator();
+    const media = await caches.open('fitnex-film-1206');
+    const url = new URL('film.mp4',location.href).href;
+    if (!await media.match(url)) {
+      if (!navigator.onLine) {
+        offlinePhase = 'missing';
+        return;
+      }
+      const response = await fetch(url);
+      if (response.status !== 200 || !response.headers.get('content-type')?.includes('video/mp4')) throw Error('Video');
+      await media.put(url,response);
+    }
+    await localFilm();
+    offlinePhase = 'ready';
+    window.movieStatus = 'OFFLINE PRONTO · VIDEO INCLUSO';
+  } catch {
+    offlinePhase = window.fitnexOfflineReady ? 'missing' : 'incomplete';
+  } finally {
+    preparing = false;
+    updateConnectionIndicator();
+  }
+}
+async function startOffline(){
+  try {
+    await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    await navigator.serviceWorker.ready;
+    await prepareOffline();
+  } catch {
+    if (navigator.serviceWorker.controller) await prepareOffline();
+    else {
+      offlinePhase = 'incomplete';
+      updateConnectionIndicator();
+    }
+  }
+}
+document.addEventListener('click',event=>{
+  if (!event.target.closest('#offline-retry')) return;
+  if (navigator.serviceWorker?.controller) prepareOffline(true);
+  else location.reload();
+});
+if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol)){
+  window.addEventListener('load',startOffline);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>prepareOffline());
+  window.addEventListener('online',()=>prepareOffline());
+  window.addEventListener('offline',updateConnectionIndicator);
+  window.addEventListener('pageshow',event=>{if(event.persisted)prepareOffline()});
+} else {
+  offlinePhase = location.protocol === 'file:' ? 'file' : 'incomplete';
+}
+updateConnectionIndicator();
+</script>
+<script defer src="./scanner.js?v=30"></script>
+
+<script defer src="./fitnex-extras.js?v=30"></script>
+<script src="./language.js?v=30"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -644,7 +724,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=29');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=30');
 }else if(updateCasaRoutines()){
  render();
 }

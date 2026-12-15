@@ -41,13 +41,13 @@ function homeMessage() {
 }
 
 const casaDays = [1, 2, 4, 6];
-let manualPlan = null;
+
 
 function homePlanFor(day) {
   const weekday = new Date(day + 'T12:00:00').getDay();
   const scheduled = state.routines.filter(plan => /^ul4-dec-[0-3]$/.test(plan.id));
   const dayOf = plan => casaDays[Number(plan.id.slice(-1))];
-  const chosen = manualPlan?.day === day && state.routines.find(plan => plan.id === manualPlan.id);
+  const chosen = state.manualPlan?.day === day && state.routines.find(plan => plan.id === state.manualPlan.id);
   if (chosen) return {plan:chosen};
   const today = scheduled.find(plan => dayOf(plan) === weekday);
   if (today) return {plan:today};
@@ -128,7 +128,9 @@ function homeWorkout(day) {
 document.addEventListener('change', event=>{
   if (event.target.id !== 'home-plan-picker') return;
   const day = TODAY();
-  manualPlan = event.target.value ? {day,id:event.target.value} : null;
+  const previous = state.manualPlan;
+  state.manualPlan = event.target.value ? {day,id:event.target.value} : null;
+  if (!saveState()) state.manualPlan = previous;
   $('today-plan-slot').innerHTML = homeWorkout(day);
 });
 
