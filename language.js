@@ -18,6 +18,19 @@ Salva attività|Save activity|Enregistrer
 Usa il cronometro o inserisci la durata. Aggiungi i km percorsi per calcolare la media.|Use the timer or enter the duration. Add distance in km to calculate your average.|Utilise le chrono ou saisis la durée et la distance en km pour calculer la moyenne.
 Puoi modificare la durata prima di salvare.|You can edit the duration before saving.|Tu peux modifier la durée avant d’enregistrer.
 Stima in piano basata sul Compendium 2024 per adulti. Il consumo varia con terreno e persona. La distanza deriva dalla velocità indicata.|Level walking estimate from the 2024 Adult Compendium. Energy varies by person and terrain. Distance uses the speed entered.|Estimation sur terrain plat selon le Compendium adulte 2024. La dépense varie selon la personne et le terrain. La distance dépend de la vitesse saisie.
+4 giorni a settimana|4 days a week|4 jours par semaine
+Aggiungi schede|Add plans|Ajouter les séances
+Copia il diario di oggi|Copy today's diary|Copier le journal du jour
+Programma automatico|Automatic schedule|Planning automatique
+Cambia scheda|Switch workout|Changer de séance
+Apri scheda|View plan|Voir la séance
+Prossima scheda|Next workout|Prochaine séance
+Riposo|Rest day|Repos
+Prossimo esercizio|Next exercise|Prochain exercice
+Ultima volta|Last time|Dernière séance
+serie registrate|sets logged|séries enregistrées
+esercizi|exercises|exercices
+Scheda completata|Workout complete|Séance terminée
 Home|Home|Accueil
 Nutrizione|Nutrition|Nutrition
 Allenamento|Training|Entraînement

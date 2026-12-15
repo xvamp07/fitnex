@@ -269,6 +269,7 @@ function scheduleDiaryRefresh() {
   midnight.setHours(24,0,0,100);
   setTimeout(()=>{
     refreshDiary();
+    refreshHomeDay();
     scheduleDiaryRefresh();
   },midnight.getTime()-Date.now());
 }
@@ -280,23 +281,36 @@ document.addEventListener('visibilitychange',()=>{
 document.addEventListener('change',event=>{
   if (['diary-period','diary-format'].includes(event.target.id)) refreshDiary();
 });
+async function copyDiary(value, formatted) {
+  if (formatted && window.ClipboardItem && navigator.clipboard?.write) {
+    const item = new ClipboardItem({
+      'text/plain': new Blob([value],{type:'text/plain'}),
+      'text/html': new Blob([notesHTML(value)],{type:'text/html'})
+    });
+    await navigator.clipboard.write([item]).catch(()=>navigator.clipboard.writeText(value));
+  } else await navigator.clipboard.writeText(value);
+}
+
 document.addEventListener('click', async event => {
-  if (!event.target.closest('#diary-copy')) return;
-  const text = $('diary-text'), status = $('diary-status');
-  text.value = selectedDiary();
+  const button = event.target.closest('#diary-copy, #home-diary-copy');
+  if (!button) return;
+  const fromHome = button.id === 'home-diary-copy';
+  const value = fromHome ? iphoneDiary('today') : selectedDiary();
+  if (!fromHome) $('diary-text').value = value;
+  const lang = Number(state.settings.lang)||0;
   try {
-    if ($('diary-format').value === 'notes' && window.ClipboardItem && navigator.clipboard?.write) {
-      const item = new ClipboardItem({
-        'text/plain': new Blob([text.value],{type:'text/plain'}),
-        'text/html': new Blob([notesHTML(text.value)],{type:'text/html'})
-      });
-      await navigator.clipboard.write([item]).catch(()=>navigator.clipboard.writeText(text.value));
-    } else await navigator.clipboard.writeText(text.value);
-    status.textContent = ['Diario copiato','Diary copied','Journal copié'][Number(state.settings.lang)||0];
+    await copyDiary(value,fromHome || $('diary-format').value === 'notes');
+    const message = ['Diario copiato','Diary copied','Journal copié'][lang];
+    if (fromHome) showToast(message);
+    else if ($('diary-status')) $('diary-status').textContent = message;
   } catch {
+    if (fromHome) go('settings');
+    const text = $('diary-text');
+    if (!text) return;
+    text.value = value;
     text.focus();
     text.select();
     text.setSelectionRange(0,text.value.length);
-    status.textContent = 'Tocca il testo selezionato e scegli Copia.';
+    $('diary-status').textContent = ['Tocca il testo selezionato e scegli Copia.','Select Copy for the highlighted text.','Touchez le texte sélectionné et choisissez Copier.'][lang];
   }
 });
