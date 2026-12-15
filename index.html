@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=27">
-  <link rel="stylesheet" href="./scanner.css?v=27">
+  <link rel="manifest" href="./manifest.webmanifest?v=28">
+  <link rel="stylesheet" href="./scanner.css?v=28">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=27">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=28">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=27">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=28">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,10 +55,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=27">
-<link rel="stylesheet" href="./activity.css?v=27">
-<link rel="stylesheet" href="./meals.css?v=27">
-<link rel="stylesheet" href="./studio.css?v=27">
+<link rel="stylesheet" href="./fitnex-extras.css?v=28">
+<link rel="stylesheet" href="./activity.css?v=28">
+<link rel="stylesheet" href="./meals.css?v=28">
+<link rel="stylesheet" href="./studio.css?v=28">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -96,14 +96,21 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </svg>
 <div class="app-shell">
 <div class="right-area"><header class="mast"><button class="word" data-action="navigate" data-page="overview" aria-label="Fitnex, home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"><path d="m14 66 34-49 34 49H66L48 40 30 66Z"/><path d="m36 73 12-17 12 17Z"/></svg>FITNEX</button><nav class="side-nav" id="sideNav" aria-label="Navigazione principale"></nav><button class="icon-button" id="themeSwitch" aria-label="Cambia tema"></button></header>
-<main id="mainContent" class="page-content"></main>
-<footer class="app-footer"><span>FITNEX 5.6</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<main class="page-content">
+  <section id="home-stage" aria-label="Allenamento" hidden>
+    <video id="film" muted playsinline webkit-playsinline preload="auto" poster="./film.jpg" src="./film.mp4" aria-hidden="true"></video>
+    <canvas id="film-tail" class="film-tail" width="160" height="90" aria-hidden="true"></canvas>
+    <div id="home-stats"></div>
+  </section>
+  <div id="mainContent"></div>
+</main>
+<footer class="app-footer"><span>FITNEX 5.7</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./plus.js?v=27"></script><script src="./home.js?v=27"></script><script src="./activity.js?v=27"></script><script src="./meals.js?v=27"></script><script>'use strict';
+<script src="./plus.js?v=28"></script><script src="./home.js?v=28"></script><script src="./activity.js?v=28"></script><script src="./meals.js?v=28"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -162,8 +169,27 @@ function emptyState(iconName,title,desc,button){return `<div class="empty-state"
 function sectionHead(title,subtitle='',right=''){return `<div class="panel-header"><div><h2 class="panel-title">${title}</h2>${subtitle?`<p class="panel-subtitle">${subtitle}</p>`:''}</div>${right}</div>`}
 const navItems=[['overview','grid','Home'],['nutrition','apple','Nutrizione'],['workout','dumbbell','Allenamento'],['analytics','chart','Analisi'],['settings','settings','Impostazioni']];
 function renderNav(){const items=navItems.map(([page,i,label])=>`<button class="nav-item ${page===view.page?'active':''}" data-action="navigate" data-page="${page}" aria-current="${page===view.page?'page':'false'}">${ico(i)}<span>${label}</span></button>`).join('');$('sideNav').innerHTML=items; $('mobileNav').innerHTML=navItems.map(([page,i,label])=>`<button class="${page===view.page?'active':''}" data-action="navigate" data-page="${page}" aria-label="${label}">${ico(i)}<span>${label}</span></button>`).join('')}
-function render(){document.body.style.setProperty("--ink",palettes[state.settings.tone]||palettes.Titanium);document.body.dataset.theme=state.settings.theme==='light'?'light':'dark';$('themeSwitch').innerHTML=ico(state.settings.theme==='dark'?'sun':'moon');renderNav();const main=$('mainContent');main.innerHTML=({overview:renderOverview,nutrition:renderNutrition,workout:renderWorkout,analytics:renderAnalytics,settings:renderSettings}[view.page]||renderOverview)();syncFilm()}
-function go(page){if(!navItems.some(x=>x[0]===page))return;if(page==='overview')view.nutritionDate=TODAY();view.page=page;render();window.scrollTo({top:0,behavior:'instant'})}
+function render(){
+  document.body.style.setProperty("--ink",palettes[state.settings.tone]||palettes.Titanium);
+  document.body.dataset.theme=state.settings.theme==='light'?'light':'dark';
+  $('themeSwitch').innerHTML=ico(state.settings.theme==='dark'?'sun':'moon');
+  renderNav();
+  const pages = {overview:renderOverview,nutrition:renderNutrition,workout:renderWorkout,analytics:renderAnalytics,settings:renderSettings};
+  const page = pages[view.page] || renderOverview;
+  const onHome = page === renderOverview;
+  homeStage.hidden = !onHome;
+  homeStage.classList.toggle('cinema',onHome);
+  $('mainContent').innerHTML = page();
+  syncFilm();
+}
+function go(page){
+  if (!navItems.some(item => item[0] === page)) return;
+  if (page === 'overview') view.nutritionDate = TODAY();
+  view.page = page;
+  render();
+  window.scrollTo({top:0,behavior:'instant'});
+  if (page === 'overview') syncFilm();
+}
 function sectionIntro(kicker,title,description,actions=''){return `<div class="page-heading"><div><div class="kicker">${ico('sparkle')} ${kicker}</div><h1 class="page-title">${title}</h1><p class="page-description">${description}</p></div>${actions?`<div class="heading-actions">${actions}</div>`:''}</div>`}
 function macroShares(totals){
  const energy = [totals.protein * 4, totals.carbs * 4, totals.fat * 9];
@@ -351,7 +377,7 @@ async function prepareOffline(){
  if(preparing)return;
  preparing=true;
  try{
-  const shell=await caches.open('fitnex-app-shell-v27-auto');
+  const shell=await caches.open('fitnex-app-shell-v28-resume');
   if(!await shell.match('./index.html'))return;
   window.fitnexOfflineReady=true;
   window.movieStatus='';
@@ -385,10 +411,10 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
   if(label)label.textContent='DATI LOCALI';
 }
 </script>
-<script defer src="./scanner.js?v=27"></script>
+<script defer src="./scanner.js?v=28"></script>
 
-<script defer src="./fitnex-extras.js?v=27"></script>
-<script src="./language.js?v=27"></script><script>
+<script defer src="./fitnex-extras.js?v=28"></script>
+<script src="./language.js?v=28"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -599,7 +625,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=27');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=28');
 }else if(updateCasaRoutines()){
  render();
 }

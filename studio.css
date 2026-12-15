@@ -147,19 +147,15 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
  .cinema #film{top:3%;height:66%;mask-image:linear-gradient(transparent,black 10%,black 73%,transparent)}
 }
 
-.cinema.film-fallback #film,.cinema.film-fallback .film-tail{visibility:hidden}
-.cinema.film-fallback:before{background:center/cover url('./motion.webp');filter:none}
-
-.mobile-film{display:none}
+#home-stage[hidden]{display:none}
+#home-stats{display:contents}
 @media(max-width:760px){
- .cinema #film,.cinema.film-fallback .mobile-film{
+ .cinema #film{
   position:absolute;inset:clamp(42px,8svh,76px) 0 auto;width:100%;height:min(66vw,45%);
   object-fit:cover;object-position:center;transform:none;pointer-events:none;z-index:-2;
   -webkit-mask-image:linear-gradient(transparent,#000 13%,#000 84%,transparent);
   mask-image:linear-gradient(transparent,#000 13%,#000 84%,transparent)
  }
- .cinema.film-fallback .mobile-film{display:block;background:center/cover no-repeat url('./motion.webp')}
- .cinema.film-fallback:before{transform:none;filter:blur(18px) brightness(.57)}
  .cinema .film-tail{filter:blur(14px) brightness(.70)}
  .cinema:after{background:linear-gradient(#0007,transparent 34%,#0002 53%,#02030557 78%,#02030577 88%,var(--bg))}
  .mast .word{text-shadow:0 1px 5px #0009}
