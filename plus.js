@@ -168,13 +168,15 @@ function iphoneDiary(period) {
     const lifts = state.workouts.filter(w=>w.date===date);
     const cardio = activities.filter(a=>a.date===date);
     const steps = state.steps?.[date];
-    let lastMeal;
-    for (const food of foods) {
-      const meal = food.meal === 'Spuntini' ? 'Snack' : food.meal || 'Pasto';
-      if (meal !== lastMeal) lines.push('',meal);
-      lastMeal = meal;
-      lines.push(fmt(food.grams,1)+' g di '+food.name);
-      if (food.note) lines.push(food.note);
+    const meals = new Set(['Colazione','Pranzo','Spuntini','Cena',...foods.map(f=>f.meal)]);
+    for (const meal of meals) {
+      const entries = foods.filter(f=>f.meal===meal);
+      if (!entries.length) continue;
+      lines.push('',meal === 'Spuntini' ? 'Snack' : meal || 'Pasto');
+      for (const food of entries) {
+        lines.push(fmt(food.grams,1)+' g di '+food.name);
+        if (food.note) lines.push(food.note);
+      }
     }
     if (lifts.length) lines.push('','Allenamento');
     lifts.forEach((lift,index)=>{
@@ -189,7 +191,17 @@ function iphoneDiary(period) {
     }
     if (steps != null) lines.push(fmt(steps)+' passi');
     const estimates = cardio.filter(a=>Number.isFinite(a.kcal));
-    if (foods.length || estimates.length) lines.push('','Riepilogo');
+    if (foods.length || lifts.length || cardio.length || steps != null) lines.push('','Riepilogo');
+    if (lifts.length) {
+      const sets = lifts.reduce((count,lift)=>count+safeArr(lift.sets).length,0);
+      lines.push('• 🏋️ Allenamento · '+lifts.length+(lifts.length===1?' esercizio':' esercizi')+' · '+sets+' serie');
+    }
+    const walks = cardio.filter(a=>a.sport==='Camminata');
+    if (walks.length) {
+      const seconds = walks.reduce((sum,a)=>sum+a.seconds,0);
+      const km = walks.reduce((sum,a)=>sum+a.km,0);
+      lines.push('• 🚶 Camminate · '+notesDuration(seconds)+' · '+fmt(km,2)+' km');
+    }
     if (foods.length) {
       const totals = foodTotals(date);
       const shares = macroShares(totals);
@@ -225,9 +237,9 @@ function selectedDiary() {
 
 function diaryPanel() {
   const labels = [
-    ['Copia diario','Oggi','Ieri','Questa settimana','Ultimi 7 giorni','Copia','Anteprima'],
-    ['Copy diary','Today','Yesterday','This week','Last 7 days','Copy','Preview'],
-    ['Copier le journal','Aujourd’hui','Hier','Cette semaine','7 derniers jours','Copier','Aperçu']
+    ['Diario automatico','Oggi','Ieri','Questa settimana','Ultimi 7 giorni','Copia tutto','Nota pronta da copiare'],
+    ['Automatic diary','Today','Yesterday','This week','Last 7 days','Copy','Preview'],
+    ['Journal automatique','Aujourd’hui','Hier','Cette semaine','7 derniers jours','Copier','Aperçu']
   ][Number(state.settings.lang)||0];
   return `<section class="panel settings-card diary-panel">
     <h2>${labels[0]}</h2>
@@ -238,18 +250,39 @@ function diaryPanel() {
     <div class="diary-controls"><select aria-label="${labels[0]}" id="diary-period">
       ${['today','yesterday','week','seven'].map((key,i)=>`<option value="${key}">${labels[i+1]}</option>`).join('')}
     </select><button type="button" class="btn primary" id="diary-copy">${labels[5]}</button></div>
-    <details id="diary-preview"><summary>${labels[6]}</summary>
+    <div id="diary-preview">
       <textarea aria-label="${labels[6]}" readonly rows="10" id="diary-text">${escapeHTML(iphoneDiary('today'))}</textarea>
-    </details><small role="status" id="diary-status"></small></section>`;
+    </div><small role="status" id="diary-status"></small></section>`;
 }
-document.addEventListener('change', event => {
-  if (!['diary-period','diary-format'].includes(event.target.id)) return;
-  $('diary-text').value = selectedDiary();
-  $('diary-status').textContent = '';
+function refreshDiary() {
+  const text = $('diary-text');
+  if (!text) return;
+  const report = selectedDiary();
+  if (report !== text.value) {
+    text.value = report;
+    text.scrollTop = 0;
+    $('diary-status').textContent = '';
+  }
+}
+function scheduleDiaryRefresh() {
+  const midnight = new Date();
+  midnight.setHours(24,0,0,100);
+  setTimeout(()=>{
+    refreshDiary();
+    scheduleDiaryRefresh();
+  },midnight.getTime()-Date.now());
+}
+scheduleDiaryRefresh();
+window.addEventListener('pageshow',refreshDiary);
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden) refreshDiary();
+});
+document.addEventListener('change',event=>{
+  if (['diary-period','diary-format'].includes(event.target.id)) refreshDiary();
 });
 document.addEventListener('click', async event => {
   if (!event.target.closest('#diary-copy')) return;
-  const text = $('diary-text'), status = $('diary-status'), preview = $('diary-preview');
+  const text = $('diary-text'), status = $('diary-status');
   text.value = selectedDiary();
   try {
     if ($('diary-format').value === 'notes' && window.ClipboardItem && navigator.clipboard?.write) {
@@ -261,7 +294,6 @@ document.addEventListener('click', async event => {
     } else await navigator.clipboard.writeText(text.value);
     status.textContent = ['Diario copiato','Diary copied','Journal copié'][Number(state.settings.lang)||0];
   } catch {
-    preview.open = true;
     text.focus();
     text.select();
     text.setSelectionRange(0,text.value.length);

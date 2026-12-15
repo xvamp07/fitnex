@@ -178,9 +178,9 @@ body[data-theme=dark],body:has(.cinema) .mast{--accent:var(--ink)}
 .diary-controls{display:flex;gap:10px;margin:15px 0}
 .diary-controls select{flex:1;min-width:0;font-size:16px}
 .diary-controls button{min-width:88px}
-.diary-panel summary{cursor:pointer;font-size:14px;color:var(--muted)}
+
 .diary-panel textarea{width:100%;margin-top:12px;line-height:1.55;font-size:16px;resize:vertical;user-select:text;-webkit-user-select:text}
 #diary-status:not(:empty){display:block;margin-top:12px}
 
 #diary-format{width:100%;margin-top:8px;font-size:16px}
-#diary-text{font-family:system-ui,sans-serif;line-height:1.55}
+#diary-text{font-family:system-ui,sans-serif;line-height:1.55;height:clamp(210px,34svh,360px);margin-top:0;padding:16px;border-radius:14px}
