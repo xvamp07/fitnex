@@ -1,0 +1,31 @@
+
+/* Food preparation, name lookup and local note import */
+#nameLookup,.prep-options,.note-source{display:flex;align-items:center;gap:8px}
+#nameLookup{justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+#nameLookup small,#foodPrep>span,#noteForm small,#noteStatus{color:var(--muted);font-size:12px;line-height:1.55}
+#nameLookup button,.note-entry.btn{font-size:12px;min-height:42px}
+.note-entry.btn{width:100%;margin:10px 0}
+#webStatus:not(:empty){padding:10px 0}
+#foodPrep>span{display:block;margin-bottom:7px}
+.prep-options{background:var(--panel-soft);border-radius:14px;padding:4px;border:1px solid var(--border-soft);gap:4px}
+.prep-options button{flex:1;min-width:0;min-height:40px;padding:7px 3px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650}
+.prep-options button[aria-pressed=true]{background:var(--ink);color:#101319}
+.modal:has(#noteForm){max-width:560px}
+#noteForm,#noteItems,.note-row,.note-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#noteForm [hidden],#noteStatus:empty,#noteTotal:empty,#noteItems:empty,.note-choice strong:empty{display:none!important}
+#noteForm input:not([type=checkbox]),#noteForm textarea,#noteForm select{font-size:16px;min-width:0;max-width:100%;width:100%;padding:11px 9px;border:1px solid var(--border);border-radius:12px;background:var(--input);color:var(--text);min-height:44px}
+#noteForm .field{min-width:0}
+#noteForm textarea{line-height:1.45}
+.note-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.note-source{overflow-wrap:anywhere;line-height:1.4;font-weight:650;font-size:15px}
+.note-source input{width:20px;height:20px;flex-shrink:0;accent-color:var(--ink)}
+#noteStatus{margin:0}
+.note-row{border:1px solid var(--border);border-radius:17px;padding:14px;gap:11px}
+.note-row.skipped>*:not(.note-source){opacity:.58}
+.note-choice{gap:7px}
+.note-choice strong,.note-result,#noteTotal{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.note-result{color:var(--muted);font-variant-numeric:tabular-nums}
+.note-row summary{font-size:12px;cursor:pointer;padding:7px 0}
+.note-row details .btn{width:100%;min-height:42px;margin:9px 0}
+#noteTotal{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-soft);font-weight:650}
+.modal:has(#noteForm) .modal-footer .btn[disabled]{opacity:.5}

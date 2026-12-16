@@ -14,7 +14,8 @@ function foodKey(s) {
   return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
 function foodMatches(q) {
-  const terms=foodKey(q).split(' ').filter(Boolean);
+  const terms=searchTerms(q);
+  if(foodKey(q)&&!terms.length)return [];
   const items=allFoodCatalog(),seen=new Set(),matches=[];
   items.forEach((f,i)=>{
     const key=foodKey(f.name), words=(key+' '+foodKey(f.alias||'')).split(' ');
@@ -46,6 +47,12 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     </div>
     <div id="foodLookup">
       <label class="field search-box">${ico('search')}<input id="foodSearch" type="search" autocomplete="off" placeholder="${t('Cerca riso cotto, pollo, avocado…','Search foods…','Cherche un aliment…')}" aria-label="${t('Cerca un alimento','Find food','Chercher un aliment')}"></label>
+      <button type="button" class="btn note-entry" id="catalogNote">${ico('list','sm')}${t('Importa da nota','Import from note','Importer une note')}</button>
+      <div id="nameLookup" hidden>
+        <button type="button" class="btn" id="webSearch">${ico('search','sm')}${t('Cerca online','Search online','Chercher en ligne')}</button>
+        <small>Open Food Facts · ODbL</small>
+      </div>
+      <p class="subtle-note" id="webStatus" role="status"></p>
       <div id="catalogResults"></div>
     </div>
     <div id="foodScan" hidden>
@@ -61,6 +68,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     </div>
     <div id="foodPortion" hidden>
       <div class="food-selected"><span id="foodTitle" class="row-title"></span><button type="button" class="food-change">${t('Cambia','Change','Changer')}</button></div>
+      <div id="foodPrep" hidden></div>
       <div class="food-entry">
         <label class="field"><span>${t('Quantità','Quantity','Quantité')} (<span data-food-unit>g</span>)</span><input required type="number" inputmode="decimal" min="0.1" max="20000" step="any" name="grams" id="foodGrams" placeholder="—"></label>
         <label class="field">${t('Pasto','Meal','Repas')}<select id="foodMeal" name="meal">${MEALS.map(m=>`<option value="${m}" ${m===(chosen?.meal||'Pranzo')?'selected':''}>${m}</option>`).join('')}</select></label>
@@ -93,10 +101,20 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   const form=$('foodForm'), search=$('foodSearch'), facts=$('foodFacts'), portion=$('foodPortion');
   const submit=document.querySelector('[form="foodForm"]');
   const scan=packReader.connect(form,(product,cached)=>choose(product,cached?'cached':'off'));
-  view.modal.close=scan.close;
+  const web=productSearch();
+  let online=[];
+  view.modal.close=()=>{scan.close();web.cancel()};
+  function resetSearch(){
+    web.cancel();
+    online=[];
+    $('webStatus').textContent='';
+    $('nameLookup').hidden=foodKey(search.value).length<2;
+    $('catalogNote').hidden=!!search.value;
+  }
   const tabs=[...form.querySelectorAll('[data-food-tab]')];
   function showTab(tab) {
     scan.stop();
+    web.cancel();
     mode=tab;
     tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.foodTab===tab)));
     $('foodLookup').hidden=tab!=='catalog';
@@ -108,6 +126,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   }
   function choose(f,origin,auto=false) {
     scan.stop();
+    web.cancel();
     const isScan=origin==='off'||origin==='cached';
     const manual=origin==='manual';
     form.foodMeta=foodMeta(f);
@@ -118,6 +137,17 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     $('foodName').value=f.name||'';
     $('foodUnit').value=foodUnit(f);
     $('foodGrams').value=isScan ? (f.serving||'') : (f.grams||100);
+    const variants=prepOptions(f), prep=$('foodPrep');
+    prep.hidden=variants.length<2;
+    prep.innerHTML=prep.hidden?'':`<span>${t('Quando l’hai pesato?','When did you weigh it?','Quand as-tu pesé cet aliment ?')}</span>${prepButtons(variants,f)}`;
+    prep.onclick=e=>{
+      const b=e.target.closest('[data-prep]');
+      if(!b||b.getAttribute('aria-pressed')==='true')return;
+      const grams=$('foodGrams').value;
+      choose(variants[Number(b.dataset.prep)],'catalog');
+      $('foodGrams').value=grams;
+      updateFoodPreview();
+    };
     for(const [key,id] of foodFields)$('food'+id).value=f[key]??'';
     const missing=!f.name||foodFields.some(([,id])=>!$('food'+id).value||!$('food'+id).validity.valid);
     facts.open=manual||missing;
@@ -145,14 +175,28 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     showTab(tab);
     if(tab==='catalog') {
       search.value='';
+      resetSearch();
       $('catalogResults').innerHTML=catalogList(foodMatches(''));
     } else if(tab==='manual')choose({barcode:packReader.valid(code)?code:''},'manual');
     else $('codeStatus').textContent='';
   }
   tabs.forEach(b=>b.onclick=()=>tabChange(b.dataset.foodTab));
   $('codeManual').onclick=()=>tabChange('manual');
+  $('catalogNote').onclick=()=>{closeModal();openNoteImport()};
+  $('webSearch').onclick=()=>{
+    search.blur();
+    web.run(search.value,$('webStatus'),foods=>{
+      if(!foods.length)return;
+      portion.hidden=true;
+      submit.disabled=true;
+      $('catalogResults').hidden=false;
+      online=foods;
+      $('catalogResults').innerHTML=foods.map((f,i)=>`<button type="button" class="catalog-option" data-product="${i}"><span><b>${escapeHTML(f.name)}</b><small>${fmt(f.kcal)} kcal / 100 ${foodUnit(f)}${f.pack?' · '+fmt(f.pack)+' '+foodUnit(f):''}</small></span>${ico('chevron','sm')}</button>`).join('');
+    });
+  };
   form.querySelector('.food-change').onclick=()=>tabChange(mode==='manual'?'catalog':mode);
   search.oninput=()=>{
+    resetSearch();
     const result=foodMatches(search.value);
     if(result.length===1 && foodKey(search.value).length>=3) {choose(result[0].f,'catalog',true);return}
     portion.hidden=true;
@@ -164,6 +208,8 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     if(e.key==='Enter'){e.preventDefault();search.blur()}
   };
   $('catalogResults').onclick=e=>{
+    const product=e.target.closest('[data-product]');
+    if(product){choose(online[Number(product.dataset.product)],'off');return}
     const button=e.target.closest('[data-food-index]');
     if(button)choose(allFoodCatalog()[button.dataset.foodIndex],'catalog');
   };

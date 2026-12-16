@@ -391,6 +391,7 @@ function diaryPanel() {
   ][Number(state.settings.lang)||0];
   return `<section class="panel settings-card diary-panel">
     <h2>${labels[0]}</h2>
+    <button class="btn note-entry" type="button" data-action="import-meals">${ico('list','sm')}${foodText('Importa da nota','Import from note','Importer une note')}</button>
     <select id="diary-format" aria-label="Formato diario">
       <option value="notes">Note iPhone</option>
       <option value="details">Dettagliato · AI</option>
