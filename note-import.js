@@ -1,4 +1,53 @@
 
+// USDA SR Legacy FDC 171413 lists 13.5 g of olive oil per tablespoon.
+const STANDARD_HALF_SPOON=6.75;
+function oliveHalfSpoon(){
+  const custom=Number(state.settings.oliveHalfSpoon);
+  return custom>=0.1&&custom<=50?custom:STANDARD_HALF_SPOON;
+}
+function oliveGrams(spoons){
+  return Math.round(oliveHalfSpoon()*2*spoons*1000)/1000;
+}
+function oliveSpoons(text){
+  // Accept only explicit tablespoons. Approximate amounts and teaspoons require review.
+  const s=text.toLowerCase().replace(/\s+/g,' ').trim();
+  if(/\b(quasi|circa|poco|scarso|abbondante|po|meno|più)\b|[~≈+−-]/.test(s))return null;
+  const spoon=s.match(/(?:^|\s)(un mezzo|mezzo|mezza|un|uno|due|tre quarti|½|¾|¼|\d+\s*\/\s*\d+|\d+(?:\.\d+)?)\s+cucchi(?:aio|ai|ao)\b/g);
+  if(spoon?.length!==1)return null;
+  const amount=spoon[0].trim().replace(/\s+cucch\w+$/,'').replace(/\s/g,'');
+  const n=({unmezzo:.5,mezzo:.5,mezza:.5,un:1,uno:1,due:2,trequarti:.75,'½':.5,'1/2':.5,'¾':.75,'3/4':.75,'¼':.25,'1/4':.25})[amount]??Number(amount);
+  return n>0&&n<=10?n:null;
+}
+
+// Rebuild editable text from the current diary, including manual foods and later corrections.
+function mealNoteLine(grams,unit,name){
+  return String(grams).replace('.',',')+' '+unit+' '+name.replace(/[\r\n]+/g,' ');
+}
+function readMealChanges(text,meal,existing){
+  const rows=[],available=new Set(existing);
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line)continue;
+    const simple=line.match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\s+(?:di\s+)?(.+)$/i);
+    if(simple){
+      const grams=Number(simple[1].replace(',','.')),unit=simple[2].toLowerCase();
+      const matches=existing.filter(f=>foodUnit(f)===unit&&f.name.replace(/[\r\n]+/g,' ').trim()===simple[3]);
+      const source=matches.find(f=>available.has(f)&&+f.grams===grams)||matches.find(f=>available.has(f));
+      const food=source||matches[0];
+      if(food){
+        available.delete(source);
+        rows.push({source,known:food,query:food.name,original:line,meal,value:grams,unit});
+        continue;
+      }
+    }
+    const result=parseFoodNote(line,meal);
+    // Never silently drop lines or move an edited meal to another date.
+    if(result.dates.length||!result.rows.length||result.rows.some(r=>r.meal!==meal))return {rows:[],dates:[],invalidLine:true};
+    rows.push(...result.rows);
+  }
+  return {rows,dates:[]};
+}
+
 // Single-day, local parser for a pasted food note. Unsupported foods remain visible for review.
 function parseFoodNote(text, defaultMeal) {
   const rows=[], calendar=new Set();
@@ -41,7 +90,7 @@ function parseFoodNote(text, defaultMeal) {
     if(skip||/^(?:passi |camminat[ao]|calorie|proteine|grassi|carboidrati|\d+\s*(?:passi|minuti))/i.test(line))continue;
     line=line.replace(/^(?:ho mangiato|ho preso|ho bevuto|mangio|i ate|i had)\s+/i,'');
     line=line.replace(/(\d+(?:[.,]\d+)?\s*(?:g|ml))\s*·.*$/i,'$1').replace(/(\d),(?=\d)/g,'$1.');
-    line=line.replace(/\s+con\s+(?:un\s+po[’']?\s+(?:di\s+)?)?(?=(?:(?:quasi\s+)?(?:\d+(?:\.\d+)?|un|mezzo)\s*(?:g|ml|cucch\w*)\s+(?:di\s+)?)?olio\b)/i,';');
+    line=line.replace(/\s+(?:con|e)\s+(?:un\s+po[’']?\s+(?:di\s+)?)?(?=(?:(?:quasi\s+|circa\s+)?(?:\d+(?:[./]\d+)?|[½¾¼]|un|due|(?:un )?mezzo|tre quarti)\s*(?:g|ml|cucch\w*)\s+(?:di\s+|d[’'])?)?olio\b)/i,';');
     const parts=line.split(/\s*(?:[;,•]|\+(?!\s*\d+(?:\.\d+)?\s*(?:kg|grammi|gr|g|ml|cl|l)\s*(?:$|[+−,;•-]))|\s+(?:e|and|et)\s+(?=\d))\s*/i);
     for(let part of parts){
       if(!part.trim())continue;
@@ -69,22 +118,30 @@ function parseFoodNote(text, defaultMeal) {
       query=query.replace(/^\s*(di |de |of |d['’])/i,'').replace(/^\s*\d+\s+(?:pezzi\s+di\s+)?/i,'').replace(/[·.:\s-]+$/,'').replace(/\s+/g,' ').trim();
       if(!query&&!value)continue;
       // Identify the ingredient independently of a spoon description or a typo.
-      // Only an explicit weight sets grams. A spoon count is never a gram count.
-      const ingredient=foodKey(query).replace(/\b(?:quasi|circa|un|una|po|mezzo|mezza|poco|cucch\w*|\d+)\b/g,' ').replace(/\s+/g,' ').trim();
-      if(/^(?:di )?olio (?:extra ?vergine )?(?:(?:di |d )?oliva|evo)$/.test(ingredient))query='Olio d’oliva';
-      rows.push({query:query.slice(0,100),value,unit,meal,original});
+      const ingredient=foodKey(query).replace(/\b(?:quasi|circa|un|uno|una|po|mezzo|mezza|poco|due|tre quarti|cucch\w*|\d+)\b/g,' ').replace(/\s+/g,' ').trim();
+      let spoons=null;
+      if(/^(?:(?:di|d) )?olio (?:extra ?vergine )?(?:(?:di |d )?oliva|evo)$/.test(ingredient)){
+        query='Olio d’oliva';
+        if(!weight&&!additions.length)spoons=oliveSpoons(original);
+        if(spoons)value=oliveGrams(spoons);
+      }
+      rows.push({query:query.slice(0,100),value,unit,meal,original,spoons});
     }
   }
   return {rows,dates:[...calendar]};
 }
 function noteMatches(query) {
   if(!foodKey(query))return [];
-  const matches=foodMatches(query).map(x=>x.f).filter(nutritionComplete);
+  let matches=foodMatches(query).map(x=>x.f).filter(nutritionComplete);
+  if(/^(pollo (cotto|arrosto)|cooked chicken|poulet cuit)$/.test(foodKey(query))){
+    matches=matches.filter(f=>[171054,171477].includes(f.fdc));
+  }
   const exact=matches.filter(f=>foodKey(f.name)===foodKey(query));
   return exact.length ? exact : matches.slice(0,18);
 }
 function defaultNoteFood(row) {
   if(row.options.length===1)return row.options[0];
+  if(/^(pollo (cotto|arrosto)|cooked chicken|poulet cuit)$/.test(foodKey(row.query)))return row.options.find(f=>f.fdc===171054);
   if(/^riso (cott[oa]|crud[oa])$/.test(foodKey(row.query)))return row.options.find(f=>f.name.startsWith('Riso bianco'));
   if(/^(caju|cajou|cashews?|anacard[oi]|noix de cajou|kaju)$/.test(foodKey(row.query)))return row.options.find(f=>f.stage==='natural');
   return null;
@@ -95,26 +152,29 @@ function mealPastePanel(day){
   const t=foodText;
   const meals=['Colazione','Spuntini','Pranzo','Cena'];
   return `<section class="span-12 panel panel-pad paste-panel">
-    <div><h2>${t('Incolla un pasto','Paste a meal','Coller un repas')}</h2>
+    <div><h2>${t('I miei pasti','My meals','Mes repas')}</h2>
     <button class="paste-all" data-action="import-meals">${t('Tutto il giorno','Whole day','Journée entière')} ${ico('chevron','sm')}</button></div>
     <div class="paste-meals">${meals.map(meal=>{
       const count=state.foods.filter(f=>f.date===day && f.meal===meal).length;
-      return `<button data-action="import-meals" data-meal="${meal}"><b>${meal==='Spuntini'?'Snack':meal}</b><span>${count?fmt(mealTotals(day,meal))+' kcal':ico('plus','sm')}</span></button>`;
+      return `<button data-action="import-meals" data-meal="${meal}"><b>${meal==='Spuntini'?'Snack':meal}</b><span>${count?fmt(mealTotals(day,meal))+' kcal':ico('plus','sm')}</span><small>${count?t('Modifica','Edit','Modifier'):t('Incolla','Paste','Coller')}</small></button>`;
     }).join('')}</div>
     ${strengthShortcut(day)}
   </section>`;
 }
 
-function openNoteImport(defaultMeal='Colazione') {
+function openNoteImport(defaultMeal='Colazione',showSaved=false) {
   const t=foodText;
+  const date=view.page==='nutrition'?view.nutritionDate:TODAY();
+  const existing=showSaved?state.foods.filter(f=>f.date===date&&f.meal===defaultMeal):[];
+  const editing=existing.length>0;
   const mealOptions=m=>MEALS.map(x=>`<option value="${x}" ${x===m?'selected':''}>${x}</option>`).join('');
   const body=`<form id="noteForm">
     <div id="noteEntry">
-    <div class="note-fields">
+    <div class="note-fields" ${editing?'hidden':''}>
       <label class="field">${t('Data','Date','Date')}<input type="date" id="noteDay" value="${view.page==='nutrition'?view.nutritionDate:TODAY()}" required></label>
       <label class="field">${t('Pasto','Meal','Repas')}<select id="noteMeal">${mealOptions(defaultMeal)}</select></label>
     </div>
-    <div class="paste-input"><label for="noteInput">${t('La tua nota','Your note','Ta note')}</label><button type="button" class="btn sm" id="readNote">${t('Incolla','Paste','Coller')}</button></div>
+    <div class="paste-input"><label for="noteInput">${editing?t('Nota del pasto','Meal note','Note du repas'):t('La tua nota','Your note','Ta note')}</label><button type="button" class="btn sm" id="readNote">${editing?t('+ Aggiungi da nota','+ Add from note','+ Ajouter une note'):t('Incolla','Paste','Coller')}</button></div>
     <label class="field">
       <textarea id="noteInput" rows="3" maxlength="8000" placeholder="${t('180 g di riso cotto +20 g\n100 g di pollo cotto','180 g cooked rice +20 g\n100 g cooked chicken','180 g de riz cuit +20 g\n100 g de poulet cuit')}"></textarea>
     </label>
@@ -127,9 +187,15 @@ function openNoteImport(defaultMeal='Colazione') {
     <div id="noteItems"></div>
   </form>`;
   view.modal={type:'meal-note'};
-  openModal(t('Importa da nota','Import from note','Importer une note'),t('Controlla peso e preparazione prima di salvare.','Review weights and preparation before saving.','Vérifie les poids et la préparation avant de valider.'),body,'Aggiungi al diario','noteForm','wide');
+  const title=editing?(defaultMeal==='Spuntini'?'Snack':defaultMeal):t('Importa da nota','Import from note','Importer une note');
+  const subtitle=editing?shortDate(date)+' · '+t('Modifica il testo o tocca un alimento.','Edit the text or tap a food.','Modifie le texte ou touche un aliment.'):t('Controlla peso e preparazione prima di salvare.','Review weights and preparation before saving.','Vérifie les poids et la préparation avant de valider.');
+  openModal(title,subtitle,body,'Aggiungi al diario','noteForm','wide');
   const form=$('noteForm'),input=$('noteInput'),list=$('noteItems'),day=$('noteDay'),submit=document.querySelector('[form="noteForm"]');
   $('readNote').onclick=async()=>{
+    if(editing){
+      if(dirty&&!confirm(t('Scartare le modifiche non salvate e aggiungere altri alimenti?','Discard unsaved changes and add more foods?','Abandonner les modifications et ajouter des aliments ?')))return;
+      closeModal();openNoteImport(defaultMeal);return;
+    }
     const previous=input.value;
     try {
       const text=await navigator.clipboard.readText();
@@ -144,12 +210,13 @@ function openNoteImport(defaultMeal='Colazione') {
       $('pasteHint').textContent=t('Tieni premuto nella nota e scegli Incolla.','Press and hold in the note, then tap Paste.','Appuie dans la note puis choisis Coller.');
     }
   };
-  let rows=[],timer,parsed='',dateInText='',saving=false,savedCount=0;
+  let rows=[],timer,parsed='',dateInText='',saving=false,savedCount=0,dirty=false;
   view.modal.close=()=>{clearTimeout(timer);rows.forEach(r=>r.web.cancel())};
   const signature=f=>JSON.stringify([f.date,f.meal,foodKey(f.name),Number(f.grams),foodUnit(f)]);
   function record(r){
     const f=r.food,amount=Number(r.value);
     if(!nutritionComplete(f)||!day.value||!(amount>=.1&&amount<=20000)||!MEALS.includes(r.meal)||r.unit!==foodUnit(f))return null;
+    if(r.source&&f===r.stored)return {...r.source,grams:amount,meal:r.meal};
     return {name:f.name,...foodMeta(f),grams:amount,meal:r.meal,date:day.value,kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat,photo:null};
   }
   function check(){
@@ -158,11 +225,11 @@ function openNoteImport(defaultMeal='Colazione') {
     let kcal=0,p=0,c=0,fat=0;
     for(const r of rows){
       const f=record(r);
-      const duplicate=f&&seen.has(signature(f));
+      const duplicate=!editing&&f&&seen.has(signature(f));
       if(!r.manualCheck)r.check.checked=!duplicate;
       r.card.classList.toggle('skipped',!r.check.checked);
       r.card.querySelector('.note-name').textContent=r.food?.name||r.query;
-      r.card.querySelector('.note-weight').textContent=(r.value?fmt(r.value,3)+' '+r.unit:'—');
+      r.card.querySelector('.note-weight').textContent=r.value?(r.spoons?'≈ ':'')+fmt(r.value,3)+' '+r.unit:'—';
       r.card.querySelector('.note-meal').textContent=r.meal==='Spuntini'?'Snack':r.meal;
       r.card.classList.toggle('incomplete',!f && r.check.checked);
       const result=r.card.querySelector('.note-result');
@@ -171,6 +238,9 @@ function openNoteImport(defaultMeal='Colazione') {
         r.unit!==foodUnit(r.food)?t('Controlla l’unità','Check the unit','Vérifie l’unité'):
         !f?t('Inserisci la quantità','Enter the amount','Indique la quantité'):
         `${fmt(f.grams*f.kcal/100)} kcal · P ${fmt(f.grams*f.protein/100,1)} g · C ${fmt(f.grams*f.carbs/100,1)} g · ${t('G','F','L')} ${fmt(f.grams*f.fat/100,1)} g`;
+      const estimate=r.card.querySelector('.note-estimate');
+      estimate.textContent=r.food?.fdc===171054?t('Stima per pollo arrosto senza pelle. Tocca per scegliere il petto.','Estimate for skinless roast chicken. Tap to select breast.','Estimation pour du poulet rôti sans peau. Touche pour choisir le blanc.'):
+        r.food?.fdc===170050?t('Stima per pomodoro cotto semplice. Registra a parte olio e altri ingredienti.','Plain cooked tomato estimate. Log oil and other ingredients separately.','Estimation pour la tomate cuite nature. Ajoute séparément l’huile et les autres ingrédients.'):'';
       if(!r.check.checked)continue;
       if(!f){pending.push(r);continue}
       ready.push(f);
@@ -203,6 +273,11 @@ function openNoteImport(defaultMeal='Colazione') {
     submit.textContent=!count&&invalid?missingAction:
       partial?t(count===1?'Salva 1 alimento':`Salva ${count} alimenti`,count===1?'Save 1 item':`Save ${count} items`,count===1?'Enregistrer 1 aliment':`Enregistrer ${count} aliments`):
       t('Aggiungi al diario','Add to diary','Ajouter au journal')+(count?' · '+count:'');
+    if(editing){
+      if(rows.length)$('noteStatus').textContent=invalid?t('Completa le righe prima di aggiornare il pasto.','Complete the rows before updating.','Complète les lignes avant de modifier le repas.'):
+        t('Una riga per alimento. Le modifiche aggiornano il pasto già registrato.','One food per line. Changes update the saved meal.','Un aliment par ligne. Les changements modifient le repas enregistré.');
+      submit.textContent=invalid?missingAction:t('Salva modifiche','Save changes','Enregistrer');
+    }
     return {ready,pending};
   }
   function variants(r) {
@@ -225,26 +300,40 @@ function openNoteImport(defaultMeal='Colazione') {
     const help=r.card.querySelector('.oil-options');
     if(r.food?.fdc===171413&&r.unit==='g'){
       if(!help)r.buildOilOptions();
-    }else help?.remove();
+    }else{
+      if(r.spoons){
+        r.spoons=null;
+        r.value=r.card.querySelector('input[type=number]').value='';
+      }
+      help?.remove();
+      r.refreshOil=null;
+    }
   }
   function build(r){
     r.web=productSearch();
     r.options=noteMatches(r.query);
-    r.food=defaultNoteFood(r);
+    if(r.known){
+      const base=!r.known.barcode&&FOOD_LIBRARY.find(f=>f.name===r.known.name);
+      r.stored=base?{...base,...r.known}:r.known;
+      r.options=[r.stored,...r.options.filter(f=>f.name!==r.known.name)];
+      if(base?.fdc===171054)r.options.push(FOOD_LIBRARY.find(f=>f.fdc===171477));
+    }
+    r.food=r.stored||defaultNoteFood(r);
     const card=r.card=document.createElement('section');
     card.className='note-row';
     const tryWeb=t('Cerca online','Search online','Chercher en ligne');
     const inputId='note-amount-'+list.childElementCount;
-    card.innerHTML=`<div class="note-source"><input type="checkbox" checked aria-label="${escapeHTML(r.original)}">
+    card.innerHTML=`<div class="note-source"><input type="checkbox" checked ${editing?'hidden':''} aria-label="${escapeHTML(r.original)}">
       <button type="button" class="note-review"><span><small class="note-meal"></small><b class="note-name"></b></span><b class="note-weight"></b>${ico('chevron','sm')}</button></div>
       <div class="note-result"></div>
-      <div class="note-edit"><small class="note-original">${escapeHTML(r.original)}</small>
+      <small class="note-estimate"></small>
+      <div class="note-edit"><small class="note-original" ${editing?'hidden':''}>${escapeHTML(r.original)}</small>
       <div class="note-fields portion-fields">
         <div class="field">
           <label for="${inputId}">${t('Quantità','Amount','Quantité')} (${r.unit})</label>
           ${quantityControls(`<input id="${inputId}" type="number" step="any" inputmode="decimal" min="0.1" max="20000" value="${r.value}" placeholder="—">`)}
         </div>
-        <label class="field">${t('Pasto','Meal','Repas')}<select>${mealOptions(r.meal)}</select></label>
+        <label class="field" ${editing?'hidden':''}>${t('Pasto','Meal','Repas')}<select>${mealOptions(r.meal)}</select></label>
       </div>
       <div class="note-choice"></div>
       <button type="button" class="btn sm note-unit" hidden>${t('Cambia unità e reinserisci il peso','Change unit and re-enter amount','Changer l’unité et la quantité')}</button>
@@ -264,29 +353,73 @@ function openNoteImport(defaultMeal='Colazione') {
     const num=card.querySelector('[type=number]');
     bindQuantity(num,()=>r.food&&foodUnit(r.food)===r.unit?r.food:{name:r.query,unit:r.unit});
     num.oninput=()=>{
+      r.spoons=null;
       r.value=num.value;
-      card.querySelectorAll('[data-spoon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.spoon===r.value)));
+      card.querySelectorAll('[data-spoon]').forEach(b=>b.setAttribute('aria-pressed','false'));
       check();
     };
     r.buildOilOptions=()=>{
       const help=document.createElement('div');
       help.className='oil-options';
       help.innerHTML=`<small>${t('Scegli una stima in cucchiai o inserisci i grammi.','Estimate in tablespoons or enter grams.','Estime en cuillères à soupe ou indique les grammes.')}</small>
-        <div>${['½','¾','1'].map((label,i)=>{
-          const grams=[6.75,10.125,13.5][i];
-          return `<button class="btn sm" type="button" data-spoon="${grams}">${label} ${t('cucchiaio','tbsp','c. à s.')}<small>≈ ${fmt(grams,2)} g</small></button>`;
-        }).join('')}</div>`;
+        <div class="spoon-choices"></div>
+        <details class="spoon-control">
+          <summary></summary>
+          <label class="field">${t('Peso di ½ cucchiaio di olio (g)','Weight of ½ tbsp of oil (g)','Poids de ½ c. à s. d’huile (g)')}
+            <input class="spoon-weight" type="text" inputmode="decimal" autocomplete="off" maxlength="6">
+          </label>
+          <small>${t('Vale solo per l’olio d’oliva. I grammi già salvati non cambiano.','Olive oil only. Previously logged weights stay the same.','Huile d’olive uniquement. Les poids déjà enregistrés restent inchangés.')}</small>
+          <div><button type="button" class="btn sm spoon-reset">${t('Standard','Default','Par défaut')}</button>
+          <button type="button" class="btn sm spoon-save">${t('Ricorda','Remember','Mémoriser')}</button></div>
+          <small role="status" class="spoon-message"></small>
+        </details>`;
+      const editor=help.querySelector('.spoon-control'),field=help.querySelector('.spoon-weight');
+      const status=help.querySelector('.spoon-message');
+      r.refreshOil=()=>{
+        const half=oliveHalfSpoon();
+        field.value=fmt(half,3);
+        help.querySelector('summary').textContent=t('Il mio cucchiaio','My tablespoon','Ma cuillère')+' · ½ ≈ '+fmt(half,3)+' g';
+        help.querySelector('.spoon-choices').innerHTML=['½','¾','1'].map((label,i)=>{
+          const fraction=[.5,.75,1][i],grams=oliveGrams(fraction);
+          return `<button class="btn sm" type="button" data-spoon="${grams}" data-fraction="${fraction}" aria-pressed="${fraction===r.spoons}">${label} ${t('cucchiaio','tbsp','c. à s.')}<small>≈ ${fmt(grams,3)} g</small></button>`;
+        }).join('');
+        if(r.spoons)num.value=r.value=oliveGrams(r.spoons);
+      };
+      r.refreshOil();
+      function remember(reset){
+        const text=field.value.trim().replace(',','.');
+        const grams=Number(text);
+        if(!reset&&(!/^\d+(?:\.\d{1,3})?$/.test(text)||grams<.1||grams>50)){
+          status.textContent=t('Inserisci un peso da 0,1 a 50 g.','Enter 0.1 to 50 g.','Saisis un poids entre 0,1 et 50 g.');
+          field.focus();
+          return;
+        }
+        const previous=state.settings;
+        state.settings={...previous};
+        if(reset)delete state.settings.oliveHalfSpoon;
+        else state.settings.oliveHalfSpoon=grams;
+        if(!saveState()){state.settings=previous;return}
+        rows.forEach(row=>row.refreshOil?.());
+        status.textContent='';
+        editor.open=false;
+        check();
+      }
+      help.querySelector('.spoon-save').onclick=()=>remember(false);
+      help.querySelector('.spoon-reset').onclick=()=>remember(true);
+      field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();remember(false)}};
       help.onclick=e=>{
         const button=e.target.closest('[data-spoon]');
         if(!button)return;
-        num.value=button.dataset.spoon;
-        num.dispatchEvent(new Event('input',{bubbles:true}));
+        r.spoons=Number(button.dataset.fraction);
+        num.value=r.value=Number(button.dataset.spoon);
+        help.querySelectorAll('[data-spoon]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+        check();
       };
       card.querySelector('.note-fields').before(help);
     };
     const meal=card.querySelector('select');
     meal.onchange=()=>{r.meal=meal.value;check()};
-    const search=card.querySelector('[type=search]'),status=card.querySelector('[role=status]');
+    const search=card.querySelector('[type=search]'),status=card.querySelector('.note-online + [role=status]');
     search.oninput=()=>{
       r.web.cancel();status.textContent='';
       r.query=search.value;r.options=noteMatches(r.query);r.food=defaultNoteFood(r);
@@ -308,13 +441,30 @@ function openNoteImport(defaultMeal='Colazione') {
     variants(r);
     list.append(card);
   }
+  // Keep typed weights and the expandable controls in sync, without parsing a half-typed line.
+  if(editing){
+    form.classList.add('editing-meal');
+    input.rows=Math.min(7,Math.max(3,existing.length+1));
+    input.value=existing.map(f=>mealNoteLine(f.grams,foodUnit(f),f.name)).join('\n');
+    function syncText(){
+      if(!input.isConnected||parsed!==input.value||!rows.length)return;
+      const next=rows.map(r=>r.food&&r.value?mealNoteLine(r.value,r.unit,r.food.name):r.original).join('\n');
+      if(next!==parsed){input.value=parsed=next;dirty=true}
+    }
+    list.addEventListener('input',syncText);
+    list.addEventListener('change',syncText);
+    list.addEventListener('click',e=>{
+      if(e.target.closest('[data-spoon],[data-prep],.note-unit,.spoon-reset,.spoon-save'))syncText();
+    });
+  }
   function parse(){
     clearTimeout(timer);
     rows.forEach(r=>r.web.cancel());list.replaceChildren();rows=[];
     parsed=input.value;
-    const data=parseFoodNote(parsed,$('noteMeal').value);
-    const error=data.dates.length>1?t('Importa un solo giorno per volta.','Import one day at a time.','Importe une journée à la fois.'):
-      data.rows.length>40?t('Dividi la nota in gruppi di 40 alimenti.','Split into groups of 40 foods.','Divise la note en groupes de 40 aliments.'):
+    const data=editing?readMealChanges(parsed,defaultMeal,existing):parseFoodNote(parsed,$('noteMeal').value);
+    const error=data.invalidLine?t('Per modificare questo pasto usa solo le righe degli alimenti.','Edit only food lines for this meal.','Modifie uniquement les lignes des aliments.'):
+      data.dates.length>1?t('Importa un solo giorno per volta.','Import one day at a time.','Importe une journée à la fois.'):
+      data.rows.length>Math.max(40,existing.length)?t('Dividi la nota in gruppi di 40 alimenti.','Split into groups of 40 foods.','Divise la note en groupes de 40 aliments.'):
       parsed.trim()&&!data.rows.length?t('Scrivi un alimento per riga.','Use one food per line.','Écris un aliment par ligne.'):'';
     if(data.dates[0]&&data.dates[0]!==dateInText)day.value=data.dates[0];
     dateInText=data.dates[0];
@@ -322,7 +472,7 @@ function openNoteImport(defaultMeal='Colazione') {
     $('noteStatus').textContent=error;
     check();
   }
-  input.oninput=()=>{submit.disabled=true;clearTimeout(timer);timer=setTimeout(parse,280)};
+  input.oninput=()=>{dirty=true;submit.disabled=true;clearTimeout(timer);timer=setTimeout(parse,280)};
   $('noteMeal').onchange=parse;
   day.onchange=check;
   form.noValidate=true;
@@ -330,10 +480,21 @@ function openNoteImport(defaultMeal='Colazione') {
     e.preventDefault();
     const {ready:selected,pending}=check();
     if(submit.disabled)return;
-    if(!selected.length){$('reviewMissing').onclick();return}
+    if(!selected.length||(editing&&pending.length)){$('reviewMissing').onclick();return}
     saving=true;submit.disabled=true;
     const previous=state.foods,custom=state.customFoods;
-    state.foods=previous.concat(selected.map(f=>({...f,id:sid()})));
+    if(editing){
+      const replacements=new Map(),added=[];
+      rows.forEach((r,i)=>{
+        if(r.source)replacements.set(r.source,{...selected[i],id:r.source.id});
+        else added.push({...selected[i],id:sid()});
+      });
+      const removed=existing.filter(f=>!replacements.has(f));
+      if(removed.length&&!confirm(t('Rimuovere o sostituire queste voci del pasto?','Remove or replace these entries?','Supprimer ou remplacer ces aliments ?')+'\n'+removed.map(f=>mealNoteLine(f.grams,foodUnit(f),f.name)).join('\n'))){
+        saving=false;check();return;
+      }
+      state.foods=previous.filter(f=>!removed.includes(f)).map(f=>replacements.get(f)||f).concat(added);
+    }else state.foods=previous.concat(selected.map(f=>({...f,id:sid()})));
     state.customFoods=custom.slice();
     for(const f of selected){
       if(f.barcode&&!state.customFoods.some(c=>c.barcode===f.barcode)){
@@ -360,7 +521,7 @@ function openNoteImport(defaultMeal='Colazione') {
       return;
     }
     closeModal();render();
-    showToast(t('Alimenti salvati','Foods saved','Aliments enregistrés')+' · '+selected.length);
+    showToast((editing?t('Pasto aggiornato','Meal updated','Repas modifié'):t('Alimenti salvati','Foods saved','Aliments enregistrés'))+' · '+selected.length);
   };
-  check();
+  if(editing)parse();else check();
 }

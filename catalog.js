@@ -23,6 +23,8 @@ function setupFoodLibrary() {
   aliases('Yogurt greco 0% naturale','greek yoghurt yaourt grec');
   aliases('Olio d’oliva','olio oliva olio di oliva olio extravergine evo olive oil',171413);
   const extra=[
+    ['Pollo cotto (senza pelle)',190,28.93,0,7.41,171054,'chicken poulet carne arrosto cotto cooked cuit'],
+    ['Salsa di pomodoro (senza olio)',18,.95,4.01,.11,170050,'salsa sugo passata pomodoro pomodori fresco fresca semplice cotto cotta casa fatta fatto casalinga tomato sauce cooked tomate maison'],
     ['Cachi',70,.58,18.59,.19,169941,'caco kaki kaki persimmon'],
     ['Nuggets di pollo (cotti)',307,15.92,14.93,20.36,2706092,'chicken poulet bocconcini crocchette pepite fritti impanati naggets nugets'],
     ['Nuggets di pollo (surgelati precotti)',261,14.36,16.24,15.42,172112,'chicken poulet bocconcini crocchette pepite congelati frozen surgeles impanati naggets nugets'],
