@@ -69,8 +69,11 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     <div id="foodPortion" hidden>
       <div class="food-selected"><span id="foodTitle" class="row-title"></span><button type="button" class="food-change">${t('Cambia','Change','Changer')}</button></div>
       <div id="foodPrep" hidden></div>
-      <div class="food-entry">
-        <label class="field"><span>${t('Quantità','Quantity','Quantité')} (<span data-food-unit>g</span>)</span><input required type="number" inputmode="decimal" min="0.1" max="20000" step="any" name="grams" id="foodGrams" placeholder="—"></label>
+      <div class="food-entry portion-fields">
+        <div class="field">
+          <label for="foodGrams">${t('Quantità','Quantity','Quantité')} (<span data-food-unit>g</span>)</label>
+          ${quantityControls('<input required type="number" inputmode="decimal" min="0.1" max="20000" step="any" name="grams" id="foodGrams" placeholder="—">')}
+        </div>
         <label class="field">${t('Pasto','Meal','Repas')}<select id="foodMeal" name="meal">${MEALS.map(m=>`<option value="${m}" ${m===(chosen?.meal||'Pranzo')?'selected':''}>${m}</option>`).join('')}</select></label>
       </div>
       <div id="foodSizes"></div>
@@ -101,6 +104,10 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   const form=$('foodForm'), search=$('foodSearch'), facts=$('foodFacts'), portion=$('foodPortion');
   const submit=document.querySelector('[form="foodForm"]');
   const scan=packReader.connect(form,(product,cached)=>choose(product,cached?'cached':'off'));
+  bindQuantity($('foodGrams'),()=>({
+    name:$('foodName').value,unit:$('foodUnit').value,
+    ...Object.fromEntries(foodFields.map(([key,id])=>[key,$('food'+id).value]))
+  }));
   const web=productSearch();
   let online=[];
   view.modal.close=()=>{scan.close();web.cancel()};
@@ -244,4 +251,134 @@ function updateFoodPreview() {
     out.textContent=valid&&field.validity.valid ? fmt(amount*field.valueAsNumber/100,i?1:0)+(i?' g':'') : '—';
   });
   document.querySelector('[form="foodForm"]').disabled=!(valid&&complete&&$('foodName').value.trim());
+}
+
+
+// Shared controls for a new portion, a pasted note, a repeated meal or a diary entry.
+function quantityControls(content, entry=null) {
+  function button(sign){
+    const label=sign>0 ? foodText('Aggiungi quantità','Increase quantity','Ajouter une quantité') : foodText('Togli quantità','Decrease quantity','Retirer une quantité');
+    const action=entry?`data-action="adjust-food" data-id="${escapeHTML(entry.id)}"`:'';
+    return `<button type="button" class="quantity-step" data-sign="${sign}" ${action} aria-haspopup="dialog" aria-label="${label}${entry?' · '+escapeHTML(entry.name):''}">${sign>0?'+':'−'}</button>`;
+  }
+  return `<div class="quantity-control">${button(-1)}${content}${button(1)}</div>`;
+}
+function bindQuantity(input, readFood) {
+  const box=input.closest('.quantity-control');
+  box.addEventListener('click',event=>{
+    const button=event.target.closest('.quantity-step');
+    if(!button||input.disabled)return;
+    const value=input.valueAsNumber,sign=Number(button.dataset.sign);
+    if(!input.validity.valid || !(value>0)){
+      input.focus();
+      showToast(foodText('Inserisci prima la quantità.','Enter the quantity first.','Indique d’abord la quantité.'));
+      return;
+    }
+    openQuantityChange(readFood(),value,sign,false,next=>{
+      input.value=String(next);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  });
+}
+function adjustSavedFood(button) {
+  const entry=state.foods.find(f=>f.id===button.dataset.id);
+  if(!entry)return;
+  openQuantityChange(entry,Number(entry.grams),Number(button.dataset.sign),true,next=>{
+    const index=state.foods.indexOf(entry);
+    if(index<0)return false;
+    state.foods[index]={...entry,grams:next};
+    if(!saveState()){
+      state.foods[index]=entry;
+      return false;
+    }
+    render();
+    showToast(foodText('Quantità aggiornata','Quantity updated','Quantité mise à jour')+' · '+fmt(next,3)+' '+foodUnit(entry));
+  });
+}
+function openQuantityChange(food,base,sign,saved,apply) {
+  if($('quantityDialog'))return;
+  const t=foodText, unit=foodUnit(food);
+  const title=sign>0?t('Quanto aggiungi?','How much are you adding?','Combien ajoutes-tu ?'):t('Quanto togli?','How much are you removing?','Combien retires-tu ?');
+  const op=sign>0?'+':'−';
+  const dialog=document.createElement('dialog');
+  dialog.id='quantityDialog';
+  dialog.setAttribute('aria-labelledby','quantityHeading');
+  const choices=(unit==='ml'?[25,50,100,150]:[10,20,30,50]).filter(n=>base+sign*n>=.1 && base+sign*n<=20000);
+  dialog.innerHTML=`<form id="quantityForm">
+    <div class="quantity-context"><span class="row-title">${escapeHTML(food.name||t('Porzione','Portion','Portion'))}</span><b>${fmt(base,3)} ${unit}</b></div>
+    <h2 id="quantityHeading">${title}</h2>
+    <label class="quantity-edit"><span>${op}</span><input id="quantityDelta" type="text" inputmode="decimal" autocomplete="off" maxlength="12" autofocus aria-labelledby="quantityHeading" aria-describedby="quantityMessage" placeholder="0"><span>${unit}</span></label>
+    ${choices.length?`<div class="quantity-choices">${choices.map(n=>`<button type="button" data-amount="${n}">${n} ${unit}</button>`).join('')}</div>`:''}
+    <div class="quantity-result" aria-live="polite">
+      <div id="quantityMessage"></div>
+      <div id="quantityNutrition"></div>
+    </div>
+    <div class="quantity-actions">
+      <button type="button" class="btn" id="quantityCancel">${t('Annulla','Cancel','Annuler')}</button>
+      <button type="submit" class="btn primary" id="quantityApply" disabled>${saved?t('Salva modifiche','Save changes','Enregistrer'):t('Applica','Apply','Appliquer')}</button>
+    </div>
+  </form>`;
+  document.body.append(dialog);
+  const delta=$('quantityDelta'),confirm=$('quantityApply'),message=$('quantityMessage'),nutrition=$('quantityNutrition');
+  const hasMacros=foodFields.every(([key])=>food[key]!=='' && food[key]!=null && Number.isFinite(+food[key]) && +food[key]>=0);
+  function preview(){
+    const raw=delta.value.trim().replace(',','.');
+    const n=/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(raw)?Number(raw):NaN;
+    const next=Math.round((base+sign*n)*1e6)/1e6;
+    let error='';
+    if(!raw)error=t('Inserisci una quantità o scegli qui sopra.','Enter an amount or choose one above.','Saisis une quantité ou choisis une valeur.');
+    else if(!(n>0))error=t('Usa un numero positivo con massimo 3 decimali.','Use a positive number with up to 3 decimals.','Utilise un nombre positif avec 3 décimales au maximum.');
+    else if(next<.1)error=t('La porzione deve rimanere di almeno 0,1 ','Leave at least 0.1 ','Laisse au moins 0,1 ')+unit+'.';
+    else if(next>20000)error=t('Quantità massima','Maximum quantity','Quantité maximale')+' · 20.000 '+unit;
+    confirm.disabled=!!error;
+    delta.setAttribute('aria-invalid',String(!!raw&&!!error));
+    message.textContent=error;
+    nutrition.textContent='';
+    if(error)return null;
+    message.innerHTML=`${fmt(base,3)} ${unit} ${op} ${fmt(n,3)} ${unit} = <strong>${fmt(next,3)} ${unit}</strong>`;
+    if(hasMacros){
+      const portion=(key,precision=1)=>fmt(next*food[key]/100,precision);
+      nutrition.textContent=`${portion('kcal',0)} kcal · P ${portion('protein')} g · C ${portion('carbs')} g · ${t('G','F','L')} ${portion('fat')} g`;
+    }
+    return next;
+  }
+  delta.oninput=preview;
+  dialog.onclick=e=>{
+    if(e.target.dataset.amount){
+      delta.value=e.target.dataset.amount;
+      preview();
+    }
+    if(e.target===$('quantityCancel'))dialog.close();
+    if(e.target===dialog){
+      const box=dialog.getBoundingClientRect();
+      if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();
+    }
+  };
+  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+  $('quantityForm').onsubmit=e=>{
+    e.preventDefault();
+    const next=preview();
+    if(next===null||!dialog.open)return;
+    if(apply(next)===false){
+      message.textContent=t('Salvataggio non riuscito. Riprova.','Could not save. Try again.','Échec de l’enregistrement. Réessaie.');
+      nutrition.textContent='';
+      return;
+    }
+    dialog.close();
+  };
+  // Stay within the visible area when the phone keyboard is open.
+  const viewport=window.visualViewport;
+  function fit(){
+    const height=viewport?.height||innerHeight;
+    dialog.style.maxHeight=Math.max(120,height-24)+'px';
+    dialog.style.top=((viewport?.offsetTop||0)+height/2)+'px';
+  }
+  dialog.onclose=()=>{
+    viewport?.removeEventListener('resize',fit);
+    viewport?.removeEventListener('scroll',fit);
+    dialog.remove();
+  };
+  viewport?.addEventListener('resize',fit);
+  viewport?.addEventListener('scroll',fit);
+  preview();fit();dialog.showModal();
 }

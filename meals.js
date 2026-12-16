@@ -60,16 +60,17 @@ window.mealsPanel = (() => {
       destination.value = foods[0].meal;
       $('repeatRows').innerHTML = foods.map(f => `<div class="repeat-row">
         <label><input type="checkbox" checked><span>${escapeHTML(f.name)}</span></label>
-        <label><input type="number" inputmode="decimal" aria-label="Grammi di ${escapeHTML(f.name)}"
-          min="0.1" max="20000" required step="any" value="${Number(f.grams)}"> ${foodUnit(f)}</label>
+        ${quantityControls(`<input type="number" inputmode="decimal" aria-label="${escapeHTML(f.name)} (${foodUnit(f)})"
+          min="0.1" max="20000" required step="any" value="${Number(f.grams)}"><small>${foodUnit(f)}</small>`)}
       </div>`).join('');
+      $('repeatRows').querySelectorAll('input[type=number]').forEach((input,i)=>bindQuantity(input,()=>foods[i]));
       preview();
     }
     source.addEventListener('change', populate);
     form.addEventListener('input', e => {
       if (e.target === source) return;
       if (e.target.type === 'checkbox') {
-        e.target.closest('.repeat-row').querySelector('[type=number]').disabled = !e.target.checked;
+        e.target.closest('.repeat-row').querySelectorAll('.quantity-control input,.quantity-step').forEach(el=>el.disabled=!e.target.checked);
       }
       preview();
     });

@@ -66,3 +66,64 @@ body[data-theme=light] #foodForm{--tint:color-mix(in srgb,var(--ink) 35%,#111821
   #foodPreviewMacro strong{font-size:16px}
   .code-actions .btn{font-size:12px;padding:10px 6px}
 }
+
+
+/* Portions, including direct changes to an existing diary entry. */
+.quantity-control{display:flex;align-items:center;min-width:0;gap:0;overflow:hidden;border:1px solid var(--border);border-radius:13px;background:var(--input);color:var(--text);font-variant-numeric:tabular-nums}
+.quantity-control:focus-within{border-color:var(--muted)}
+.quantity-step{display:grid;place-items:center;flex:none;width:42px;height:44px;background:transparent;color:inherit;font:500 22px/1 system-ui;padding:0;border:0;border-radius:11px;touch-action:manipulation}
+.quantity-step:hover,.quantity-step:active{background:var(--border-soft)}
+.quantity-control:has(input:disabled){opacity:.5}
+.quantity-step:focus-visible,#quantityDialog button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+#foodForm .quantity-control input[type=number],#noteForm .quantity-control input[type=number],.repeat-row .quantity-control input[type=number]{
+  width:0;min-width:0;flex:1;padding:5px 0;border:none;text-align:center;background:transparent;box-shadow:none;font-weight:650;font-size:16px;appearance:textfield;outline:0;color:var(--text)
+}
+.quantity-control input::-webkit-outer-spin-button,.quantity-control input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#foodForm .food-entry.portion-fields,#noteForm .note-fields.portion-fields{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}
+#foodForm .portion-fields select,#noteForm .portion-fields select{padding-inline:7px;min-height:46px}
+.portion-fields label[for]{display:block}
+.repeat-row{grid-template-columns:minmax(0,1fr) minmax(150px,40%);align-items:center}
+.repeat-row .quantity-control small{font-size:11px;color:var(--muted)}
+.diary-food{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px 12px;padding:15px 0}
+.diary-food .row-title{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:14px}
+.diary-food .food-summary{flex-wrap:wrap;font-size:11px;line-height:1.6;color:var(--muted);gap:0 12px}
+.diary-food .row-actions{display:flex;justify-content:space-between;align-items:center;gap:2px;grid-column:2/-1}
+.diary-food .row-actions .tiny-btn{width:42px;height:42px}
+.diary-food .quantity-control{display:inline-flex;margin-right:auto}
+.diary-food .quantity-control strong{font-size:14px;min-width:62px;text-align:center}
+@media(max-width:600px){
+  .diary-food .row-actions{grid-column:1/-1}
+  .diary-food .food-summary{grid-column:1/-1}
+  .diary-food .row-info{display:contents}
+  .diary-food .row-value{grid-column:3;grid-row:1}
+}
+@media(max-width:400px){
+  #noteForm .note-fields.portion-fields{grid-template-columns:minmax(0,1fr)}
+  .repeat-row{grid-template-columns:minmax(0,1fr)}
+  .portion-fields .quantity-step{width:36px}
+}
+body:has(#quantityDialog[open]){overflow:hidden}
+#quantityDialog{position:fixed;inset:auto 0 auto;margin:0 auto;transform:translateY(-50%);width:min(390px,calc(100vw - 28px));max-width:none;padding:20px;overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:22px;box-shadow:0 22px 70px #0006;font-variant-numeric:tabular-nums}
+#quantityDialog::backdrop{background:rgb(0 0 0 / .66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#quantityForm{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#quantityForm h2{font-size:21px;letter-spacing:-.04em;margin:2px 0;font-weight:750}
+.quantity-context,.quantity-edit,.quantity-choices,.quantity-actions{display:flex;align-items:center;gap:8px}
+.quantity-context{justify-content:space-between;font-size:13px;color:var(--muted)}
+.quantity-context b{white-space:nowrap;color:var(--text)}
+.quantity-context .row-title{font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.quantity-edit{min-width:0;padding:0 16px;border:1px solid var(--border);border-radius:14px;background:var(--input);height:57px;font-size:17px}
+.quantity-edit:focus-within{border-color:var(--muted)}
+.quantity-edit>span:first-child{font-size:24px}
+#quantityDelta{flex:1;min-width:0;width:0;padding:0 4px;color:var(--text);font-size:24px;font-weight:700;outline:none;border:none;background:transparent;box-shadow:none}
+.quantity-choices button{color:var(--text);background:var(--panel-soft);border:1px solid var(--border);font:inherit;font-size:13px;flex:1;min-height:42px;padding:6px 2px;border-radius:11px;white-space:nowrap}
+.quantity-choices button:hover,.quantity-choices button:active{border-color:var(--muted)}
+.quantity-result{min-height:49px;line-height:1.6;font-size:14px;color:var(--muted)}
+.quantity-result strong{color:var(--text);font-size:17px;white-space:nowrap}
+#quantityNutrition{font-size:12px}
+.quantity-actions .btn{min-height:46px;flex:1;padding-inline:9px}
+.quantity-actions .primary{flex:1.5}
+.quantity-actions .primary:disabled{opacity:.42;cursor:default}
+@media(prefers-reduced-motion:no-preference){
+  #quantityDialog[open]{animation:quantityOpen .18s ease-out}
+  @keyframes quantityOpen{from{opacity:0;transform:translateY(calc(-50% + 9px))}to{opacity:1;transform:translateY(-50%)}}
+}

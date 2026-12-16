@@ -147,9 +147,13 @@ function openNoteImport() {
     const card=r.card=document.createElement('section');
     card.className='note-row';
     const tryWeb=t('Cerca online','Search online','Chercher en ligne');
+    const inputId='note-amount-'+list.childElementCount;
     card.innerHTML=`<label class="note-source"><input type="checkbox" checked><span>${escapeHTML(r.original)}</span></label>
-      <div class="note-fields">
-        <label class="field">${t('Quantità','Amount','Quantité')} (${r.unit})<input type="number" step="any" inputmode="decimal" min="0.1" max="20000" value="${r.value}" placeholder="—"></label>
+      <div class="note-fields portion-fields">
+        <div class="field">
+          <label for="${inputId}">${t('Quantità','Amount','Quantité')} (${r.unit})</label>
+          ${quantityControls(`<input id="${inputId}" type="number" step="any" inputmode="decimal" min="0.1" max="20000" value="${r.value}" placeholder="—">`)}
+        </div>
         <label class="field">${t('Pasto','Meal','Repas')}<select>${mealOptions(r.meal)}</select></label>
       </div>
       <div class="note-choice"></div>
@@ -162,6 +166,7 @@ function openNoteImport() {
     r.check=card.querySelector('[type=checkbox]');
     r.check.onchange=()=>{r.manualCheck=true;check()};
     const num=card.querySelector('[type=number]');
+    bindQuantity(num,()=>r.food&&foodUnit(r.food)===r.unit?r.food:{name:r.query,unit:r.unit});
     num.oninput=()=>{r.value=num.value;check()};
     const meal=card.querySelector('select');
     meal.onchange=()=>{r.meal=meal.value;check()};
@@ -173,7 +178,7 @@ function openNoteImport() {
     };
     card.querySelector('.note-unit').onclick=()=>{
       r.unit=foodUnit(r.food);r.value=num.value='';
-      num.parentElement.firstChild.textContent=t('Quantità','Amount','Quantité')+' ('+r.unit+')';
+      card.querySelector('label[for]').textContent=t('Quantità','Amount','Quantité')+' ('+r.unit+')';
       variants(r);check();num.focus();
     };
     card.querySelector('.note-online').onclick=()=>{
