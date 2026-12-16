@@ -21,7 +21,9 @@ function setupFoodLibrary() {
   aliases('Arachidi','peanuts cacahuetes');
   aliases('Patate (bollite)','patata potatoes');
   aliases('Yogurt greco 0% naturale','greek yoghurt yaourt grec');
+  aliases('Olio d’oliva','olio oliva olio di oliva olio extravergine evo olive oil',171413);
   const extra=[
+    ['Cachi',70,.58,18.59,.19,169941,'caco kaki kaki persimmon'],
     ['Nuggets di pollo (cotti)',307,15.92,14.93,20.36,2706092,'chicken poulet bocconcini crocchette pepite fritti impanati naggets nugets'],
     ['Nuggets di pollo (surgelati precotti)',261,14.36,16.24,15.42,172112,'chicken poulet bocconcini crocchette pepite congelati frozen surgeles impanati naggets nugets'],
     ['Fiocchi d’avena (cotti in acqua)',71,2.54,12,1.52,173905,'oat oats porridge oatmeal avoine flocons'],

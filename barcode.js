@@ -107,7 +107,7 @@ const packReader = (() => {
       message('Cerco il prodotto…','Looking up product…','Recherche du produit…');
       try {
         const fields='code,product_name,product_name_it,product_name_fr,product_name_en,generic_name,brands,nutriments,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,serving_quantity_unit';
-        const response=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields='+fields+'&app_name=Fitnex&app_version=6.3',{
+        const response=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields='+fields+'&app_name=Fitnex&app_version=6.4',{
           credentials:'omit',referrerPolicy:'origin',signal:ctrl.signal
         });
         if (!active(token)) return;

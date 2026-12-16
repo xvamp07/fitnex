@@ -213,13 +213,14 @@ function diaryReport(period) {
   let walkingSeconds = 0, walkingKm = 0, activeCalories = 0, estimates = 0;
   for (const date of dates) {
     const foods = state.foods.filter(entry => entry.date === date);
+    const strength = strengthLog(date);
     const lifts = state.workouts.filter(entry => entry.date === date);
     const activities = cardio.filter(entry => entry.date === date);
     const stepCount = state.steps?.[date];
     const label = new Date(date + 'T12:00:00').toLocaleDateString('it-IT',
       {weekday:'long', day:'numeric', month:'long', year:'numeric'});
     lines.push('', label.toUpperCase());
-    if (!foods.length && !lifts.length && !activities.length && stepCount == null) {
+    if (!foods.length && !lifts.length && !strength && !activities.length && stepCount == null) {
       lines.push('Nessuna registrazione');
       continue;
     }
@@ -242,7 +243,8 @@ function diaryReport(period) {
       for (const key of Object.keys(sum)) sum[key] += totals[key];
       lines.push('', 'Totale alimenti · ' + fmt(totals.kcal) + ' kcal', diaryNutrition(totals));
     } else lines.push('Nessun pasto registrato');
-    if (lifts.length) lines.push('', 'Allenamento');
+    if (lifts.length||strength) lines.push('', 'Allenamento');
+    if(strength)lines.push(strengthLine(strength));
     for (const lift of lifts) {
       const series = safeArr(lift.sets);
       sets += series.length;
@@ -256,7 +258,7 @@ function diaryReport(period) {
       steps += num(stepCount);
       lines.push('Passi · ' + fmt(stepCount));
     }
-    let dailyEnergy = 0, count = 0;
+    let dailyEnergy = strength?.active||0, count = strength?.active?1:0;
     for (const activity of activities) {
       const a = activity;
       const parts = [a.sport, a.place, cardioClock(a.seconds,true), fmt(a.km,2)+' km',
@@ -276,7 +278,7 @@ function diaryReport(period) {
     activeCalories += dailyEnergy;
     estimates += count;
     if (count) lines.push('Calorie attive stimate · ≈ ' + fmt(dailyEnergy) + ' kcal per ' + count + ' attività con stima');
-    if (lifts.length || activities.length > count || (stepCount != null && !activities.length))
+    if ((lifts.length&&!strength?.active) || activities.some(a=>!Number.isFinite(a.kcal)) || (stepCount != null && !activities.length))
       lines.push('Calorie delle altre attività e dei passi non conteggiate.');
   }
   if (dates.length > 1) {
@@ -313,6 +315,7 @@ function iphoneDiary(period) {
       {weekday:'long',day:'numeric',month:'long',year:'numeric'});
     lines.push(title[0].toUpperCase()+title.slice(1));
     const foods = state.foods.filter(f=>f.date===date);
+    const strength = strengthLog(date);
     const lifts = state.workouts.filter(w=>w.date===date);
     const cardio = activities.filter(a=>a.date===date);
     const steps = state.steps?.[date];
@@ -326,7 +329,8 @@ function iphoneDiary(period) {
         if (food.note) lines.push(food.note);
       }
     }
-    if (lifts.length) lines.push('','Allenamento');
+    if (lifts.length||strength) lines.push('','Allenamento');
+    if(strength)lines.push(strengthLine(strength));
     lifts.forEach((lift,index)=>{
       lines.push('',(index+1)+'. '+lift.exercise,notesSeries(lift.sets));
       if (lift.note) lines.push(lift.note);
@@ -339,7 +343,8 @@ function iphoneDiary(period) {
     }
     if (steps != null) lines.push(fmt(steps)+' passi');
     const estimates = cardio.filter(a=>Number.isFinite(a.kcal));
-    if (foods.length || lifts.length || cardio.length || steps != null) lines.push('','Riepilogo');
+    if(strength?.active)estimates.push({kcal:strength.active});
+    if (foods.length || lifts.length || strength || cardio.length || steps != null) lines.push('','Riepilogo');
     if (lifts.length) {
       const sets = lifts.reduce((count,lift)=>count+safeArr(lift.sets).length,0);
       lines.push('• 🏋️ Allenamento · '+lifts.length+(lifts.length===1?' esercizio':' esercizi')+' · '+sets+' serie');
@@ -362,7 +367,7 @@ function iphoneDiary(period) {
       const kcal = estimates.reduce((total,a)=>total+a.kcal,0);
       lines.push('• 🔥 Calorie attive stimate · ≈ '+fmt(kcal)+' kcal ('+estimates.length+' attività con stima)');
     }
-    if (!foods.length && !lifts.length && !cardio.length && steps == null) lines.push('Nessuna registrazione');
+    if (!foods.length && !lifts.length && !strength && !cardio.length && steps == null) lines.push('Nessuna registrazione');
     lines.push('','');
   }
   return lines.join('\n').trim();
@@ -463,3 +468,53 @@ document.addEventListener('click', async event => {
     $('diary-status').textContent = ['Tocca il testo selezionato e scegli Copia.','Select Copy for the highlighted text.','Touchez le texte sélectionné et choisissez Copier.'][lang];
   }
 });
+
+
+// One optional device estimate for the day's strength work. Cardio is logged separately.
+function strengthLog(day) {
+  const entry=state.strengthLogs?.[day];
+  const minutes=Number(entry?.minutes),active=Number(entry?.active);
+  const duration=Number.isInteger(minutes)&&minutes>0&&minutes<=1440 ? minutes : null;
+  const energy=Number.isFinite(active)&&active>0&&active<=20000 ? active : null;
+  return duration||energy?{minutes:duration,active:energy}:null;
+}
+function strengthLine(log) {
+  return [foodText('Pesi','Strength','Musculation'),log.minutes?fmt(log.minutes)+' min':'',log.active?`≈ ${fmt(log.active)} ${foodText('kcal attive da dispositivo','active kcal from device','kcal actives de la montre')}`:''].filter(Boolean).join(' · ');
+}
+function strengthShortcut(day){
+  const logs=state.workouts.filter(w=>w.date===day),session=strengthLog(day);
+  const sets=logs.reduce((sum,w)=>sum+safeArr(w.sets).length,0);
+  return `<button type="button" class="strength-shortcut" data-action="session-notes" data-day="${escapeHTML(day)}">
+    ${ico('dumbbell')}<span><b>Allenamento</b><small>${[sets?sets+' '+foodText('serie','sets','séries'):'',session?strengthLine(session):''].filter(Boolean).join(' · ')||foodText('Aggiungi alla giornata','Add to day','Ajouter à la journée')}</small></span>${ico('chevron','sm')}</button>`;
+}
+function showSessionNotes(day,draft=null){
+  const t=foodText,session=draft||strengthLog(day);
+  const logs=state.workouts.filter(w=>w.date===day);
+  view.modal={type:'strength-summary'};
+  openModal('Allenamento',shortDate(day),`<form id="strengthDay" class="stack">
+    ${logs.map(w=>`<div class="session-record"><b>${escapeHTML(w.exercise)}</b><small>${escapeHTML(notesSeries(w.sets))}</small></div>`).join('')}
+    <button type="button" class="btn" id="sessionExercise">${ico('plus')} Registra esercizio</button>
+    <div class="note-fields"><label class="field">${t('Durata pesi (min)','Lifting time (min)','Musculation (min)')}<input type="number" inputmode="numeric" name="minutes" min="1" max="1440" step="1" value="${session?.minutes||''}"></label>
+    <label class="field">${t('Kcal attive · pesi','Active kcal · lifting','Kcal actives · musculation')}<input type="number" inputmode="decimal" name="active" step="any" min="0.1" max="20000" value="${session?.active||''}"></label></div>
+    <small class="subtle-note">${t('Campi facoltativi. Se hai una stima dall’orologio, inserisci solo le calorie attive dei pesi di questa giornata. Escludi camminate e cardio già registrati.','Optional. Use the watch estimate for lifting only. Exclude walks and cardio logged separately.','Facultatif. Indique uniquement les calories actives de la musculation estimées par ta montre. Exclus la marche et le cardio déjà enregistrés.')}</small>
+  </form>`,t('Salva','Save','Enregistrer'),'strengthDay');
+  const form=$('strengthDay');
+  $('sessionExercise').onclick=()=>{
+    if(!form.reportValidity())return;
+    const snapshot={day,...Object.fromEntries(new FormData(form))};
+    closeModal();
+    openWorkModal();
+    $('workoutForm').elements.namedItem('date').value=day;
+    view.modal.returnDay=snapshot;
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const previous=state.strengthLogs;
+    const value=Object.fromEntries(new FormData(form));
+    state.strengthLogs={...previous,[day]:{minutes:Number(value.minutes)||null,active:Number(value.active)||null}};
+    if(!strengthLog(day))delete state.strengthLogs[day];
+    if(!saveState()){state.strengthLogs=previous;return}
+    closeModal();render();
+    showToast(t('Diario aggiornato','Diary updated','Journal mis à jour'));
+  };
+}

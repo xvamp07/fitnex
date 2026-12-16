@@ -120,9 +120,25 @@ body:has(#quantityDialog[open]){overflow:hidden}
 .quantity-result{min-height:49px;line-height:1.6;font-size:14px;color:var(--muted)}
 .quantity-result strong{color:var(--text);font-size:17px;white-space:nowrap}
 #quantityNutrition{font-size:12px}
+#batchField[hidden]{display:none}
+#batchField{margin-top:13px;font-size:13px;color:var(--text)}
+#batchField input{font-size:16px}
+#batchField small{line-height:1.45;font-weight:450;font-size:12px;color:var(--muted)}
+.leftover-mode .prep-options{background:var(--input)}
+.quantity-edit input::placeholder{font-size:17px}
 .quantity-actions .btn{min-height:46px;flex:1;padding-inline:9px}
 .quantity-actions .primary{flex:1.5}
 .quantity-actions .primary:disabled{opacity:.42;cursor:default}
+@media(max-width:600px){
+  .stats-grid .stat-num{font-size:clamp(17px,5vw,21px);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .stats-grid .stat-num small{display:block;margin:3px 0 0}
+  .diary-food .quantity-control strong{min-width:0;padding:0 6px;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .stats-grid .stat-tile{padding:13px 8px}
+  .diary-food .quantity-step,.diary-food .row-actions .tiny-btn{width:36px}
+  .diary-food .quantity-control strong{font-size:12px}
+}
 @media(prefers-reduced-motion:no-preference){
   #quantityDialog[open]{animation:quantityOpen .18s ease-out}
   @keyframes quantityOpen{from{opacity:0;transform:translateY(calc(-50% + 9px))}to{opacity:1;transform:translateY(-50%)}}

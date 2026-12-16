@@ -300,6 +300,8 @@ function openQuantityChange(food,base,sign,saved,apply) {
   const t=foodText, unit=foodUnit(food);
   const title=sign>0?t('Quanto aggiungi?','How much are you adding?','Combien ajoutes-tu ?'):t('Quanto togli?','How much are you removing?','Combien retires-tu ?');
   const op=sign>0?'+':'−';
+  const stage=FOOD_LIBRARY.find(f=>f.name===food.name)?.stage;
+  const canConvert=sign<0 && unit==='g' && (['raw','dry'].includes(stage)||/\b(crud[oaie]|secc[oa]|secch[ie])\b/i.test(food.name||''));
   const dialog=document.createElement('dialog');
   dialog.id='quantityDialog';
   dialog.setAttribute('aria-labelledby','quantityHeading');
@@ -307,6 +309,17 @@ function openQuantityChange(food,base,sign,saved,apply) {
   dialog.innerHTML=`<form id="quantityForm">
     <div class="quantity-context"><span class="row-title">${escapeHTML(food.name||t('Porzione','Portion','Portion'))}</span><b>${fmt(base,3)} ${unit}</b></div>
     <h2 id="quantityHeading">${title}</h2>
+    ${canConvert?`<div class="leftover-mode">
+      <div class="prep-options">
+        <button type="button" data-leftover="raw" aria-pressed="true">${t('Peso crudo','Raw weight','Poids cru')}</button>
+        <button type="button" data-leftover="cooked" aria-pressed="false">${t('Avanzi cotti','Cooked leftovers','Restes cuits')}</button>
+      </div>
+      <label id="batchField" class="field" hidden>
+        <span>${t('Peso totale dopo la cottura (g)','Total cooked weight (g)','Poids total après cuisson (g)')}</span>
+        <input id="cookedBatch" disabled type="number" step="any" min="0.1" max="100000" inputmode="decimal" placeholder="${t('Prima di mangiare','Before eating','Avant de manger')}">
+        <small>${t('Solo la parte ottenuta da','Only the portion made from','Seulement la portion obtenue avec')} ${fmt(base,3)} ${t('g crudi, senza il piatto.','g raw, excluding the plate.','g crus, sans l’assiette.')}</small>
+      </label>
+    </div>`:''}
     <label class="quantity-edit"><span>${op}</span><input id="quantityDelta" type="text" inputmode="decimal" autocomplete="off" maxlength="12" autofocus aria-labelledby="quantityHeading" aria-describedby="quantityMessage" placeholder="0"><span>${unit}</span></label>
     ${choices.length?`<div class="quantity-choices">${choices.map(n=>`<button type="button" data-amount="${n}">${n} ${unit}</button>`).join('')}</div>`:''}
     <div class="quantity-result" aria-live="polite">
@@ -324,10 +337,14 @@ function openQuantityChange(food,base,sign,saved,apply) {
   function preview(){
     const raw=delta.value.trim().replace(',','.');
     const n=/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(raw)?Number(raw):NaN;
-    const next=Math.round((base+sign*n)*1e6)/1e6;
+    const cooked=canConvert&&!$('batchField').hidden;
+    const total=cooked?$('cookedBatch').valueAsNumber:0;
+    const next=cooked?Math.round(base*(1-n/total)*1000)/1000:Math.round((base+sign*n)*1e6)/1e6;
     let error='';
-    if(!raw)error=t('Inserisci una quantità o scegli qui sopra.','Enter an amount or choose one above.','Saisis une quantité ou choisis une valeur.');
+    if(cooked && (!(total>0)||!$('cookedBatch').validity.valid))error=t('Serve il peso totale cotto per convertire gli avanzi.','Enter the total cooked weight to convert leftovers.','Indique le poids cuit total pour convertir les restes.');
+    else if(!raw)error=cooked?t('Inserisci i grammi di avanzo cotto.','Enter cooked leftovers in grams.','Indique les grammes restants après cuisson.'):t('Inserisci una quantità o scegli qui sopra.','Enter an amount or choose one above.','Saisis une quantité ou choisis une valeur.');
     else if(!(n>0))error=t('Usa un numero positivo con massimo 3 decimali.','Use a positive number with up to 3 decimals.','Utilise un nombre positif avec 3 décimales au maximum.');
+    else if(cooked&&n>=total)error=t('Gli avanzi devono pesare meno del totale cotto.','Leftovers must weigh less than the entire cooked portion.','Les restes doivent peser moins que le total cuit.');
     else if(next<.1)error=t('La porzione deve rimanere di almeno 0,1 ','Leave at least 0.1 ','Laisse au moins 0,1 ')+unit+'.';
     else if(next>20000)error=t('Quantità massima','Maximum quantity','Quantité maximale')+' · 20.000 '+unit;
     confirm.disabled=!!error;
@@ -335,7 +352,9 @@ function openQuantityChange(food,base,sign,saved,apply) {
     message.textContent=error;
     nutrition.textContent='';
     if(error)return null;
-    message.innerHTML=`${fmt(base,3)} ${unit} ${op} ${fmt(n,3)} ${unit} = <strong>${fmt(next,3)} ${unit}</strong>`;
+    message.innerHTML=cooked ?
+      `${fmt(n,3)} ${t('g cotti','g cooked','g cuits')} ≈ ${fmt(base-next,3)} ${t('g crudi','g raw','g crus')}<br><strong>${t('Nel diario','In diary','Dans le journal')} · ${fmt(next,3)} ${t('g crudi','g raw','g crus')}</strong>` :
+      `${fmt(base,3)} ${unit} ${op} ${fmt(n,3)} ${unit} = <strong>${fmt(next,3)} ${unit}</strong>`;
     if(hasMacros){
       const portion=(key,precision=1)=>fmt(next*food[key]/100,precision);
       nutrition.textContent=`${portion('kcal',0)} kcal · P ${portion('protein')} g · C ${portion('carbs')} g · ${t('G','F','L')} ${portion('fat')} g`;
@@ -343,6 +362,19 @@ function openQuantityChange(food,base,sign,saved,apply) {
     return next;
   }
   delta.oninput=preview;
+  if(canConvert){
+    $('cookedBatch').oninput=preview;
+    dialog.querySelectorAll('[data-leftover]').forEach(button=>button.onclick=()=>{
+      const cooked=button.dataset.leftover==='cooked';
+      dialog.querySelectorAll('[data-leftover]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      $('batchField').hidden=!cooked;
+      $('cookedBatch').disabled=!cooked;
+      $('quantityHeading').textContent=cooked?t('Quanti grammi cotti avanzano?','How many cooked grams are left?','Combien de grammes cuits restent ?'):title;
+      delta.placeholder=cooked?t('Avanzi cotti','Cooked leftovers','Restes cuits'):'0';
+      preview();
+      (cooked&&!$('cookedBatch').value?$('cookedBatch'):delta).focus();
+    });
+  }
   dialog.onclick=e=>{
     if(e.target.dataset.amount){
       delta.value=e.target.dataset.amount;
