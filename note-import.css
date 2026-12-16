@@ -28,6 +28,11 @@
 .note-row{border:1px solid var(--border);border-radius:17px;padding:14px;gap:11px}
 .note-row.skipped>*:not(.note-source){opacity:.58}
 .note-choice{gap:7px}
+.note-similar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.note-similar button{min-height:44px;text-align:left;justify-content:flex-start;white-space:normal}
+.note-manual{margin-top:6px;border-bottom:1px solid var(--border-soft)}
+.note-manual summary{color:var(--ink);font-weight:650;line-height:26px}
+.note-manual .note-fields{margin:7px 0}
 .note-choice strong,.note-result,#noteTotal{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 .note-result{color:var(--muted);font-variant-numeric:tabular-nums}
 .note-row summary{font-size:12px;cursor:pointer;padding:7px 0}

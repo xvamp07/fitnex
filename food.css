@@ -129,6 +129,25 @@ body:has(#quantityDialog[open]){overflow:hidden}
 .quantity-actions .btn{min-height:46px;flex:1;padding-inline:9px}
 .quantity-actions .primary{flex:1.5}
 .quantity-actions .primary:disabled{opacity:.42;cursor:default}
+
+/* A drop belongs to one regular set, with its own load and repetitions. */
+#workoutForm .set-row{grid-template-columns:36px repeat(2,minmax(0,1fr)) 36px;align-items:end;gap:8px}
+#workoutForm .set-group,#workoutForm .field,#workoutForm input,#workoutForm select{min-width:0;max-width:100%;box-sizing:border-box}
+#workoutForm .set-group input{min-height:44px;padding-inline:10px;font-size:16px}
+#workoutForm .set-index,#workoutForm .set-remove{height:44px}
+#workoutForm .set-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+#workoutForm .set-actions .btn{min-height:44px;padding:8px;gap:5px;white-space:normal;font-size:13px}
+#addDropButton{background:color-mix(in srgb,var(--ink) 10%,var(--panel));border-color:color-mix(in srgb,var(--ink) 38%,transparent);color:var(--text)}
+.drop-row{margin:8px 0 14px 10px;padding:10px 10px 12px 12px;border-left:2px solid var(--ink);border-radius:0 14px 14px 0;background:var(--panel-soft)}
+.drop-heading{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:8px}
+.drop-index{font-size:14px;color:var(--text)}
+#workoutForm .drop-parent{min-height:36px;background:var(--input);border:1px solid var(--border);padding:5px 8px;border-radius:10px;color:var(--text);font:inherit;font-size:16px;width:auto}
+.drop-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 36px;gap:8px;align-items:end}
+.recorded-sets,#liftPreview,.lift-recent span{overflow-wrap:anywhere;white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+  .drop-row{animation:dropIn .16s ease-out}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+}
 @media(max-width:600px){
   .stats-grid .stat-num{font-size:clamp(17px,5vw,21px);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
   .stats-grid .stat-num small{display:block;margin:3px 0 0}

@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=37">
-  <link rel="stylesheet" href="./scanner.css?v=37">
+  <link rel="manifest" href="./manifest.webmanifest?v=38">
+  <link rel="stylesheet" href="./scanner.css?v=38">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=37">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=38">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=37">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=38">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,12 +55,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=37">
-<link rel="stylesheet" href="./activity.css?v=37">
-<link rel="stylesheet" href="./meals.css?v=37">
-<link rel="stylesheet" href="./studio.css?v=37">
-<link rel="stylesheet" href="./food.css?v=37">
-<link rel="stylesheet" href="./note-import.css?v=37">
+<link rel="stylesheet" href="./fitnex-extras.css?v=38">
+<link rel="stylesheet" href="./activity.css?v=38">
+<link rel="stylesheet" href="./meals.css?v=38">
+<link rel="stylesheet" href="./studio.css?v=38">
+<link rel="stylesheet" href="./food.css?v=38">
+<link rel="stylesheet" href="./note-import.css?v=38">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -106,14 +106,14 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
   </section>
   <div id="mainContent"></div>
 </main>
-<footer class="app-footer"><span>FITNEX 6.5</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 6.6</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script defer src="./zxing.min.js?v=37"></script><script src="./barcode.js?v=37"></script><script src="./food.js?v=37"></script><script src="./catalog.js?v=37"></script><script src="./note-import.js?v=37"></script>
-<script src="./plus.js?v=37"></script><script src="./home.js?v=37"></script><script src="./activity.js?v=37"></script><script src="./meals.js?v=37"></script><script>'use strict';
+<script defer src="./zxing.min.js?v=38"></script><script src="./barcode.js?v=38"></script><script src="./food.js?v=38"></script><script src="./catalog.js?v=38"></script><script src="./note-import.js?v=38"></script>
+<script src="./plus.js?v=38"></script><script src="./home.js?v=38"></script><script src="./activity.js?v=38"></script><script src="./meals.js?v=38"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -259,8 +259,9 @@ function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add(
 function foodTotals(day){return state.foods.filter(x=>x.date===day).reduce((t,f)=>{const r=num(f.grams)/100;for(const k of ['kcal','protein','carbs','fat'])t[k]+=num(f[k])*r;return t},{kcal:0,protein:0,carbs:0,fat:0})}
 function mealTotals(day,meal){return state.foods.filter(x=>x.date===day&&x.meal===meal).reduce((s,f)=>s+num(f.kcal)*num(f.grams)/100,0)}
 function allFoodCatalog(){return [...state.customFoods,...FOOD_LIBRARY]}
-function bestKg(log){return Math.max(0,...safeArr(log.sets).map(s=>num(s.kg)))}
-function volume(log){return safeArr(log.sets).reduce((t,s)=>t+num(s.kg)*num(s.reps),0)}
+function liftParts(sets){return safeArr(sets).flatMap(s=>[s,...safeArr(s.drops).filter(d=>d&&typeof d==='object')])}
+function bestKg(log){return Math.max(0,...liftParts(log.sets).map(s=>num(s.kg)))}
+function volume(log){return liftParts(log.sets).reduce((t,s)=>t+num(s.kg)*num(s.reps),0)}
 function sessionDateSort(a,b){return a.date.localeCompare(b.date)}
 function exerciseNames(){return [...new Set(state.workouts.map(x=>x.exercise).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'))}
 function totalSettings(k){const x=state.settings[k];return Number.isFinite(+x)&&+x>0?+x:null}
@@ -358,7 +359,7 @@ function foodRow(f,editable=false){
     </div>`:''}
   </div>`
 }
-function workRow(log,editable=false){const n=safeArr(log.sets).length,rep=safeArr(log.sets).map(s=>fmt(s.reps)).join(' / ');return `<div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">${escapeHTML(log.exercise)}</div><div class="row-detail">${shortDate(log.date)} · ${n} ${n===1?'serie':'serie'} · reps ${escapeHTML(rep||'—')}</div></div><div class="row-value">${fmt(bestKg(log),1)}<small>kg max</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica registrazione" aria-label="Modifica registrazione" data-action="edit-work" data-id="${escapeHTML(log.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina registrazione" aria-label="Elimina registrazione" data-action="delete-work" data-id="${escapeHTML(log.id)}">${ico('trash')}</button></div>`:''}</div>`}
+function workRow(log,editable=false){const n=safeArr(log.sets).length,drops=liftParts(log.sets).length-n,rep=safeArr(log.sets).map(s=>fmt(s.reps)).join(' / ');return `<div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">${escapeHTML(log.exercise)}</div><div class="row-detail">${shortDate(log.date)} · ${n} serie${drops?' + '+drops+' drop':''}</div><div class="row-detail recorded-sets">${drops?escapeHTML(notesSeries(log.sets)):'reps '+escapeHTML(rep||'—')}</div></div><div class="row-value">${fmt(bestKg(log),1)}<small>kg max</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica registrazione" aria-label="Modifica registrazione" data-action="edit-work" data-id="${escapeHTML(log.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina registrazione" aria-label="Elimina registrazione" data-action="delete-work" data-id="${escapeHTML(log.id)}">${ico('trash')}</button></div>`:''}</div>`}
 function barPlot(days){const data=days.map(d=>({d,total:foodTotals(d).kcal}));const max=Math.max(1,...data.map(x=>x.total));const short=['dom','lun','mar','mer','gio','ven','sab'];return `<div class="bar-plot" role="img" aria-label="Calorie registrate nei sette giorni recenti">${data.map(({d,total})=>{const parts=d.split('-');const date=new Date(+parts[0],+parts[1]-1,+parts[2]);return `<div class="bar-col ${total<=0?'no-data':''}" title="${shortDate(d)}: ${fmt(total)} kcal"><strong>${total?fmt(total):'—'}</strong><div class="bar" style="height:${total?Math.max(8,total/max*127):5}px"></div><span>${short[date.getDay()]}</span></div>`}).join('')}</div>`}
 function lineChart(values){if(!values.length)return emptyState('chart','Grafico in attesa','Registra un esercizio per visualizzare i suoi carichi nel tempo.');const items=values.slice(-9);const vals=items.map(x=>Math.max(0,bestKg(x)));const w=660,h=205,left=35,right=18,top=23,bottom=33,plotW=w-left-right,plotH=h-top-bottom;const max=Math.max(1,...vals)*1.13;const x=i=>left+(vals.length===1?plotW/2:(i/(vals.length-1))*plotW),y=v=>top+plotH-(v/max)*plotH;const points=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');const polygon=`${x(0)},${top+plotH} ${points} ${x(vals.length-1)},${top+plotH}`;
 const grids=[0,1,2,3].map(i=>{const n=max*i/3, yy=y(n);return `<line x1="${left}" x2="${w-right}" y1="${yy}" y2="${yy}" class="chart-grid"/><text class="chart-label" x="${left-7}" y="${yy+3}" text-anchor="end">${fmt(n)}</text>`}).join('');const labels=items.map((v,i)=>`<text class="chart-label" x="${x(i)}" y="${h-9}" text-anchor="middle">${escapeHTML(shortDate(v.date))}</text>`).join('');return `<svg class="line-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Andamento carico massimo per allenamento">${grids}<polygon class="chart-area" points="${polygon}"/><polyline class="chart-line" points="${points}"/>${vals.map((v,i)=>`<circle class="chart-point" cx="${x(i)}" cy="${y(v)}" r="5"><title>${escapeHTML(shortDate(items[i].date))}: ${fmt(v,1)} kg</title></circle>`).join('')}${labels}</svg>`}
@@ -401,7 +402,7 @@ ${activitySummary()}
 function renderSettings(){const st=state.settings;const input=(name,label,placeholder)=>`<label class="field"><span>${label}</span><input name="${name}" type="number" min="1" max="10000" step="1" value="${st[name]===null||st[name]===undefined?'':escapeHTML(st[name])}" placeholder="${placeholder}"></label>`;return `
 ${sectionIntro('Profilo','Impostazioni','Personalizza FITNEX e gestisci i tuoi dati in modo sicuro.')}
 <section id="offline-status" role="status" aria-live="polite">
-  ${ico('download')}<div><strong></strong><small>Fitnex 6.5</small></div>
+  ${ico('download')}<div><strong></strong><small>Fitnex 6.6</small></div>
   <button class="btn sm" type="button" id="offline-retry" hidden></button>
 </section>
 ${diaryPanel()}${colors()}<div class="settings-grid">
@@ -409,9 +410,9 @@ ${diaryPanel()}${colors()}<div class="settings-grid">
 <div class="panel settings-card"><h2>Privacy & backup</h2><p>I tuoi pasti e allenamenti restano nel browser. GitHub Pages pubblica il codice, non crea un account né sincronizza i dispositivi.</p><div class="notice-box">${ico('shield')}<div>Per evitare di perdere i progressi, esporta periodicamente un backup. I dati possono sparire cancellando quelli del browser.</div></div><div class="setting-divider"></div><div class="setting-actions"><button class="btn primary" data-action="export">${ico('download')} Esporta backup</button><button class="btn" data-action="import">${ico('upload')} Importa backup</button></div><input type="file" accept="application/json,.json" id="importInput" hidden><div class="setting-divider"></div><button class="btn danger sm" data-action="clear-data">${ico('trash')} Cancella tutti i dati</button></div>
 <div class="panel settings-card"><h2>Aspetto</h2><p>Usa FITNEX come preferisci.</p><div class="settings-row"><div><h3>Tema</h3><p>Scuro o chiaro</p></div><button class="btn" data-action="toggle-theme">${ico(st.theme==='dark'?'sun':'moon')} ${st.theme==='dark'?'Passa a chiaro':'Passa a scuro'}</button></div><div class="setting-divider"></div><div class="settings-row"><div><h3>Valori alimentari</h3><p>I valori rapidi sono indicativi e per 100 g.</p></div>${ico('apple','lg')}</div></div>
 <div class="panel settings-card"><h2>Disponibile offline</h2><p>Controlla lo stato in alto. Puoi registrare pasti e allenamenti senza rete quando l’app è pronta. Il riconoscimento delle foto richiede Internet.</p><div class="notice-box">${ico('shield')}<div>Le registrazioni sono salvate <strong>solo su questo dispositivo</strong>. Non si sincronizzano automaticamente con un altro telefono o con il PC. Non cancellare i dati del sito e crea un backup periodico in Impostazioni</div></div><div class="setting-divider"></div><p class="subtle-note">Per installare su iPhone: apri FITNEX da Safari mentre sei online, tocca Condividi → Aggiungi alla schermata Home. Aprila una prima volta online prima di provare la modalità aereo.</p></div>
-<div class="panel settings-card"><h2>Fitnex 6.5</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
+<div class="panel settings-card"><h2>Fitnex 6.6</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
 </div>`}
-function openModal(title,subtitle,body,submitText,formId,width=''){const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(formId==='noteForm'){if(!$('noteForm')?.classList.contains('editing-meal'))$('noteInput')?.focus({preventScroll:true});}else if(first&&formId!=='foodForm')first.focus()},0)}
+function openModal(title,subtitle,body,submitText,formId,width=''){clearTimeout(toastTimer);$('toast').classList.remove('show');const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(formId==='noteForm'){if(!$('noteForm')?.classList.contains('editing-meal'))$('noteInput')?.focus({preventScroll:true});}else if(first&&formId!=='foodForm')first.focus()},0)}
 function closeModal(){
   const session=view.modal?.returnDay;
   view.modal?.close?.();view.modal=null;view.photo=null;
@@ -449,11 +450,53 @@ function openRoutineModal(id=null){const current=state.routines.find(r=>r.id===i
 function saveRoutine(form){const name=String(new FormData(form).get('name')||'').trim();if(!name){showToast('Inserisci un nome.');return}let routine=state.routines.find(r=>r.id===view.modal?.id);if(routine)routine.name=name;else{routine={id:sid(),name,exercises:[]};state.routines.push(routine)}view.selectedRoutine=routine.id;saveState();closeModal();go('workout');showToast('Scheda salvata.')}
 function openRoutineExerciseModal(routineId,exerciseId=null){const r=state.routines.find(x=>x.id===routineId);if(!r)return;const prev=safeArr(r.exercises).find(x=>x.id===exerciseId);view.modal={type:'routine-exercise',routineId,id:prev?.id||null};openModal(prev?'Modifica esercizio':'Aggiungi esercizio',`Scheda: ${escapeHTML(r.name)}`,`<form id="routineExerciseForm" class="stack"><label class="field">Esercizio<input name="name" required maxlength="85" list="exerciseHints" value="${escapeHTML(prev?.name||'')}" placeholder="Es. Incline Bench Press"></label><datalist id="exerciseHints">${[...new Set([...exerciseNames(),...EXERCISES])].map(x=>`<option value="${escapeHTML(x)}"></option>`).join('')}</datalist><div class="field-grid"><label class="field">Numero di serie<input type="number" name="sets" required min="1" max="20" step="1" value="${escapeHTML(prev?.sets||3)}"></label><label class="field">Target ripetizioni<input name="reps" maxlength="30" required value="${escapeHTML(prev?.reps||'8–12')}" placeholder="Es. 8–12"></label></div></form>`,prev?'Salva esercizio':'Aggiungi','routineExerciseForm')}
 function saveRoutineExercise(form){const vals=Object.fromEntries(new FormData(form).entries()),name=String(vals.name||'').trim(),sets=Number(vals.sets),reps=String(vals.reps||'').trim();const r=state.routines.find(x=>x.id===view.modal?.routineId);if(!r||!name||!Number.isInteger(sets)||sets<1||sets>20||!reps){showToast('Controlla i dati dell’esercizio.');return}r.exercises=safeArr(r.exercises);let e=r.exercises.find(x=>x.id===view.modal?.id);if(e)Object.assign(e,{name,sets,reps});else r.exercises.push({id:sid(),name,sets,reps});saveState();closeModal();render();showToast('Esercizio aggiunto alla scheda.')}
-function renderSetRow(index,kg='',reps=''){return `<div class="set-row"><div class="set-index">${index}</div><label class="field"><span>Kg</span><input type="number" class="set-kg" min="0" max="1500" step="any" placeholder="40" value="${escapeHTML(kg)}" required></label><label class="field"><span>Ripetizioni</span><input type="number" class="set-reps" min="1" max="100" step="1" placeholder="8" value="${escapeHTML(reps)}" required></label><button type="button" class="set-remove" data-action="remove-set" aria-label="Rimuovi serie">${ico('close')}</button></div>`}
-function openWorkModal(existingId=null,exercise='',routineId=null,remainingSets=null){const existing=state.workouts.find(w=>w.id===existingId);view.modal={type:'workout',id:existing?.id||null};const routine=state.routines.find(r=>r.id===(routineId||existing?.routineId));const planExercise=routine?.exercises.find(e=>e.name===exercise);const sets=existing?.sets||Array.from({length:remainingSets ?? Math.min(10,planExercise?.sets || 3)},()=>({kg:'',reps:''}));const name=existing?.exercise||exercise;const body=`<form id="workoutForm" class="stack"><div class="field-grid"><label class="field full-width">Esercizio<input name="exercise" maxlength="85" required list="exerciseHints" placeholder="Es. Bench Press" value="${escapeHTML(name)}"></label><datalist id="exerciseHints">${[...new Set([...exerciseNames(),...EXERCISES])].map(x=>`<option value="${escapeHTML(x)}"></option>`).join('')}</datalist><div class="field full-width" id="liftPreview">${progress(name)}</div><label class="field">Data<input name="date" type="date" required value="${escapeHTML(existing?.date||TODAY())}"></label><label class="field">Scheda (facoltativa)<select name="routineId"><option value="">Senza scheda</option>${state.routines.map(r=>`<option value="${escapeHTML(r.id)}" ${r.id===(routine?.id||existing?.routineId)?'selected':''}>${escapeHTML(r.name)}</option>`).join('')}</select></label></div><div><div class="form-section-label">Serie effettive <span class="subtle-note">Inserisci il peso e le reps di ogni serie</span></div><div id="setRows">${safeArr(sets).map((s,i)=>renderSetRow(i+1,s.kg,s.reps)).join('')}</div><button class="btn sm" type="button" data-action="add-set" id="addSetButton">${ico('plus')} Aggiungi serie</button></div><label class="field">Note (facoltative)<textarea name="note" rows="2" maxlength="400" placeholder="Es. recupero 1 min e 30 sec, ultima serie difficile">${escapeHTML(existing?.note||'')}</textarea></label></form>`;
-openModal(existing?'Modifica allenamento':'Registra esercizio','I grafici useranno i dati delle serie che inserisci davvero.',body,existing?'Salva modifiche':'Salva allenamento','workoutForm','wide')}
-function reindexSets(){const rows=[...document.querySelectorAll('#setRows .set-row')];rows.forEach((row,i)=>row.querySelector('.set-index').textContent=i+1)}
-function saveWorkout(form){const vals=Object.fromEntries(new FormData(form).entries());const name=String(vals.exercise||'').trim();const rows=[...form.querySelectorAll('.set-row')];const sets=rows.map(r=>({kg:Number(r.querySelector('.set-kg').value),reps:Number(r.querySelector('.set-reps').value)}));if(!name||!/^\d{4}-\d{2}-\d{2}$/.test(vals.date)||!sets.length||sets.some(x=>!Number.isFinite(x.kg)||x.kg<0||x.kg>1500||!Number.isInteger(x.reps)||x.reps<1||x.reps>100)){showToast('Controlla l’esercizio e tutte le serie.');return}const id=view.modal?.id||sid();const record={id,exercise:name,date:vals.date,routineId:state.routines.some(r=>r.id===vals.routineId)?vals.routineId:null,sets,note:String(vals.note||'').slice(0,400)};const idx=state.workouts.findIndex(x=>x.id===id);const prior=state.workouts[idx];if(idx>=0)state.workouts[idx]=record;else state.workouts.push(record);logDay=vals.date;logQuery="";view.selectedExercise=name;if(!saveState()){if(idx>=0)state.workouts[idx]=prior;else state.workouts.pop();showToast('Salvataggio non riuscito. Controlla lo spazio del browser.');return}const fromHome = view.modal?.fromHome, returnDay=view.modal?.returnDay;
+function renderSetRow(index,kg='',reps='',drops=[]){return `<div class="set-group"><div class="set-row"><div class="set-index">${index}</div><label class="field"><span>Kg</span><input type="number" class="set-kg" inputmode="decimal" min="0" max="1500" step="any" placeholder="40" value="${escapeHTML(kg)}" required></label><label class="field"><span>Ripetizioni</span><input type="number" class="set-reps" inputmode="numeric" min="1" max="100" step="1" placeholder="8" value="${escapeHTML(reps)}" required></label><button type="button" class="set-remove" data-action="remove-set" aria-label="Rimuovi serie">${ico('close')}</button></div>${safeArr(drops).filter(d=>d&&typeof d==='object').map(renderDropRow).join('')}</div>`}
+function openWorkModal(existingId=null,exercise='',routineId=null,remainingSets=null){const existing=state.workouts.find(w=>w.id===existingId);view.modal={type:'workout',id:existing?.id||null};const routine=state.routines.find(r=>r.id===(routineId||existing?.routineId));const planExercise=routine?.exercises.find(e=>e.name===exercise);const sets=existing?.sets||Array.from({length:remainingSets ?? Math.min(10,planExercise?.sets || 3)},()=>({kg:'',reps:''}));const name=existing?.exercise||exercise;const body=`<form id="workoutForm" class="stack"><div class="field-grid"><label class="field full-width">Esercizio<input name="exercise" maxlength="85" required list="exerciseHints" placeholder="Es. Bench Press" value="${escapeHTML(name)}"></label><datalist id="exerciseHints">${[...new Set([...exerciseNames(),...EXERCISES])].map(x=>`<option value="${escapeHTML(x)}"></option>`).join('')}</datalist><div class="field full-width" id="liftPreview">${progress(name)}</div><label class="field">Data<input name="date" type="date" required value="${escapeHTML(existing?.date||TODAY())}"></label><label class="field">Scheda (facoltativa)<select name="routineId"><option value="">Senza scheda</option>${state.routines.map(r=>`<option value="${escapeHTML(r.id)}" ${r.id===(routine?.id||existing?.routineId)?'selected':''}>${escapeHTML(r.name)}</option>`).join('')}</select></label></div><div><div class="form-section-label">Serie effettive <span class="subtle-note">Inserisci il peso e le reps di ogni serie</span></div><div id="setRows">${safeArr(sets).map((s,i)=>renderSetRow(i+1,s.kg,s.reps,s.drops)).join('')}</div><div class="set-actions"><button class="btn sm" type="button" data-action="add-set" id="addSetButton">${ico('plus')} Aggiungi serie</button><button class="btn sm" type="button" data-action="add-drop" id="addDropButton">${ico('plus')} Drop set</button></div></div><label class="field">Note (facoltative)<textarea name="note" rows="2" maxlength="400" placeholder="Es. recupero 1 min e 30 sec, ultima serie difficile">${escapeHTML(existing?.note||'')}</textarea></label></form>`;
+openModal(existing?'Modifica allenamento':'Registra esercizio','I grafici useranno i dati delle serie che inserisci davvero.',body,existing?'Salva modifiche':'Salva allenamento','workoutForm','wide');reindexSets()}
+function renderDropRow(drop={}) {
+  const t=foodText;
+  return `<div class="drop-row">
+    <div class="drop-heading">
+      <b class="drop-index">Drop set</b>
+      <select class="drop-parent" aria-label="${t('Collega alla serie','Attach to set','Relier à la série')}"></select>
+    </div>
+    <div class="drop-fields">
+      <label class="field"><span>Kg</span><input class="drop-kg" type="number" inputmode="decimal" min="0" max="1500" step="any" placeholder="—" value="${escapeHTML(drop.kg??'')}" required></label>
+      <label class="field"><span>Ripetizioni</span><input class="drop-reps" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="—" value="${escapeHTML(drop.reps??'')}" required></label>
+      <button type="button" class="set-remove" data-action="remove-drop" aria-label="${t('Rimuovi drop set','Remove drop set','Retirer le drop set')}">${ico('close')}</button>
+    </div>
+  </div>`;
+}
+function reindexSets(){
+  const holder=$('setRows');
+  const groups=[...holder.children];
+  const series=foodText('Serie','Set','Série');
+  const options=groups.map((_,i)=>`<option value="${i}">${series} ${i+1}</option>`).join('');
+  groups.forEach((group,i)=>{
+    group.querySelector('.set-index').textContent=i+1;
+    group.querySelectorAll('.drop-row').forEach((row,j)=>{
+      row.querySelector('.drop-index').textContent='Drop set '+(j+1);
+      const parent=row.querySelector('.drop-parent');
+      parent.innerHTML=options;
+      parent.value=String(i);
+      parent.onchange=()=>{
+        const target=holder.children[Number(parent.value)];
+        if(!target||target===group)return;
+        target.append(row);
+        reindexSets();
+        row.scrollIntoView({block:'nearest'});
+      };
+    });
+  });
+}
+function readLiftSet(row){
+  const fields=(el,kind)=>({kg:el.querySelector('.'+kind+'-kg').valueAsNumber,reps:el.querySelector('.'+kind+'-reps').valueAsNumber});
+  const set=fields(row,'set');
+  const drops=[...row.parentElement.querySelectorAll('.drop-row')].map(d=>fields(d,'drop'));
+  if(drops.length)set.drops=drops;
+  return set;
+}
+function saveWorkout(form){const vals=Object.fromEntries(new FormData(form).entries());const name=String(vals.exercise||'').trim();const rows=[...form.querySelectorAll('.set-row')];const sets=rows.map(readLiftSet);if(!name||!/^\d{4}-\d{2}-\d{2}$/.test(vals.date)||!sets.length||liftParts(sets).some(x=>!Number.isFinite(x.kg)||x.kg<0||x.kg>1500||!Number.isInteger(x.reps)||x.reps<1||x.reps>100)){showToast('Controlla l’esercizio e tutte le serie.');return}const id=view.modal?.id||sid();const record={id,exercise:name,date:vals.date,routineId:state.routines.some(r=>r.id===vals.routineId)?vals.routineId:null,sets,note:String(vals.note||'').slice(0,400)};const idx=state.workouts.findIndex(x=>x.id===id);const prior=state.workouts[idx];if(idx>=0)state.workouts[idx]=record;else state.workouts.push(record);logDay=vals.date;logQuery="";view.selectedExercise=name;if(!saveState()){if(idx>=0)state.workouts[idx]=prior;else state.workouts.pop();showToast('Salvataggio non riuscito. Controlla lo spazio del browser.');return}const fromHome = view.modal?.fromHome, returnDay=view.modal?.returnDay;
  if(returnDay)view.modal.returnDay=null;
  closeModal();
  if (returnDay) {
@@ -522,7 +565,23 @@ case 'log-work':openWorkModal(null,el.dataset.exercise||'',el.dataset.routine||n
 case 'edit-work':openWorkModal(id);break;
 case 'delete-work':{const record=state.workouts.find(x=>x.id===id);if(record&&confirm(`Eliminare la registrazione di "${record.exercise}" del ${shortDate(record.date)}?`)){state.workouts=state.workouts.filter(x=>x.id!==id);saveState();render();showToast('Registrazione eliminata.')}break}
 case 'add-set':{const rows=$('setRows');if(rows.children.length>=20){showToast('Massimo 20 serie per registrazione.');break}const prev=rows.lastElementChild;const kg=prev?.querySelector('.set-kg')?.value||'';rows.insertAdjacentHTML('beforeend',renderSetRow(rows.children.length+1,kg,''));reindexSets();rows.lastElementChild.querySelector('.set-reps').focus();break}
-case 'remove-set':{const rows=$('setRows');if(rows.children.length<=1){showToast('Deve restare almeno una serie.');break}el.closest('.set-row').remove();reindexSets();break}
+case 'add-drop':{
+ const group=$('setRows').lastElementChild;
+ if(!group)break;
+ group.insertAdjacentHTML('beforeend',renderDropRow());
+ reindexSets();
+ const drop=group.lastElementChild;
+ drop.scrollIntoView({block:'nearest'});
+ drop.querySelector('.drop-kg').focus({preventScroll:true});
+ break;
+}
+case 'remove-drop':el.closest('.drop-row').remove();reindexSets();break;
+case 'remove-set':{
+ const holder=$('setRows'),group=el.closest('.set-group');
+ if(holder.children.length<=1){showToast('Deve restare almeno una serie.');break}
+ if(group.querySelector('.drop-row')&&!confirm(foodText('Rimuovere la serie e i suoi drop set?','Remove this set and its drops?','Retirer la série et ses drop sets ?')))break;
+ group.remove();reindexSets();break;
+}
 case 'close-modal':closeModal();break;
 case 'toggle-theme':state.settings.theme=state.settings.theme==='dark'?'light':'dark';saveState();render();break;
 case 'export':exportBackup();break;
@@ -580,7 +639,7 @@ function updateConnectionIndicator(){
   panel.dataset.ready = String(ready);
   panel.querySelector('strong').textContent = message;
   panel.querySelector('small').textContent = unavailable && !navigator.onLine ? labels.network :
-    'Fitnex 6.5 · ' + (navigator.onLine ? 'Online' : 'Offline');
+    'Fitnex 6.6 · ' + (navigator.onLine ? 'Online' : 'Offline');
   const retry = $('offline-retry');
   retry.hidden = !(unavailable && navigator.onLine);
   retry.textContent = labels.retry;
@@ -594,7 +653,7 @@ async function prepareOffline(repair = false){
   window.movieStatus = '';
   updateConnectionIndicator();
   try {
-    const shell = await caches.open('fitnex-app-shell-v37-meal-editor');
+    const shell = await caches.open('fitnex-app-shell-v38-drops');
     const required = ['index.html','film.jpg',...Array.from(document.querySelectorAll('script[src],link[rel=stylesheet]'),node=>node.src || node.href)];
     const cached = new Set((await shell.keys()).map(request=>request.url));
     const missing = required.filter(path=>!cached.has(new URL(path,location.href).href));
@@ -657,10 +716,10 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
 }
 updateConnectionIndicator();
 </script>
-<script defer src="./scanner.js?v=37"></script>
+<script defer src="./scanner.js?v=38"></script>
 
-<script defer src="./fitnex-extras.js?v=37"></script>
-<script src="./language.js?v=37"></script><script>
+<script defer src="./fitnex-extras.js?v=38"></script>
+<script src="./language.js?v=38"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -871,7 +930,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=37');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=38');
 }else if(updateCasaRoutines()){
  render();
 }

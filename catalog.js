@@ -25,7 +25,7 @@ function setupFoodLibrary() {
   const extra=[
     ['Pollo cotto (senza pelle)',190,28.93,0,7.41,171054,'chicken poulet carne arrosto cotto cooked cuit'],
     ['Salsa di pomodoro (senza olio)',18,.95,4.01,.11,170050,'salsa sugo passata pomodoro pomodori fresco fresca semplice cotto cotta casa fatta fatto casalinga tomato sauce cooked tomate maison'],
-    ['Cachi',70,.58,18.59,.19,169941,'caco kaki kaki persimmon'],
+    ['Cachi',70,.58,18.59,.19,169941,'caco caki kaki khaki persimmon'],
     ['Nuggets di pollo (cotti)',307,15.92,14.93,20.36,2706092,'chicken poulet bocconcini crocchette pepite fritti impanati naggets nugets'],
     ['Nuggets di pollo (surgelati precotti)',261,14.36,16.24,15.42,172112,'chicken poulet bocconcini crocchette pepite congelati frozen surgeles impanati naggets nugets'],
     ['Fiocchi d’avena (cotti in acqua)',71,2.54,12,1.52,173905,'oat oats porridge oatmeal avoine flocons'],
@@ -77,13 +77,32 @@ function prepButtons(items,current) {
   return `<div class="prep-options">${items.map((f,i)=>`<button type="button" data-prep="${i}" aria-pressed="${f.name===current?.name}">${prepLabel(f.fdc===2706092?'nuggets':f.stage)}</button>`).join('')}</div>`;
 }
 function searchTerms(query) {
-  const terms=foodKey(query).split(' ').filter(term=>term&&!['il','la','le','lo','i','gli','di','al','con','del','della','da','a','in','un','una','de','du','the','of'].includes(term));
+  let key=foodKey(query);
+  // Descriptions from a kitchen note can contain category words and preparation context.
+  // Keep ingredients, brands and distinguishing words such as crudo/cotto.
+  if(/\b(cachi|caco|caki|kaki|khaki|persimmon|banana|mela|pera|kiwi|arancia|fragole|mango|uva|pesca)\b/.test(key)){
+    key=key.replace(/\b(frutta|frutto|fruits?|fresc[oa]|naturale|al naturale)\b/g,' ');
+  }
+  if(/\b(salsa|sugo|passata)\b/.test(key)&&/\bpomodor[oi]\b/.test(key)){
+    key=key.replace(/\b(?:fatt[oaie]|preparat[oaie]|cucinat[oaie]|casaling[oaie]|casarecci[oaie]|in casa|a casa|da me|fresc[oaie]|semplic[ei])\b/g,' ');
+  }
+  const terms=key.split(' ').filter(term=>term&&!['il','la','le','lo','i','gli','di','al','con','del','della','da','a','in','un','una','de','du','the','of'].includes(term));
   return terms.map(term=>{
     if(/^crud[oaie]$/.test(term))return 'crudo';
     if(/^cott[oaie]$/.test(term))return 'cotto';
     if(/^secc(h[ie]|[ao])$/.test(term))return 'secco';
     return term;
   });
+}
+// A partial match is a suggestion only. Never calculate macros until the user selects it.
+function localFoodSuggestions(query){
+  const terms=[...new Set(searchTerms(query).filter(w=>w.length>2&&!['cotto','crudo','secco','fresca','fresco','casa','fatto','fatta','senza','frutta'].includes(w)))];
+  if(!terms.length)return [];
+  return FOOD_LIBRARY.map(f=>{
+    const words=foodKey(f.name+' '+(f.alias||'')).split(' ');
+    const score=terms.filter(w=>words.includes(w)).length;
+    return {f,score};
+  }).filter(x=>x.score>0&&nutritionComplete(x.f)).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.f);
 }
 function nutritionComplete(f){
   return f && f.name && foodFields.every(([key])=>f[key]!=='' && f[key]!=null && Number.isFinite(+f[key]) && +f[key]>=0 && +f[key]<=(key==='kcal'?1000:100));

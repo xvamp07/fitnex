@@ -141,6 +141,8 @@ function noteMatches(query) {
 }
 function defaultNoteFood(row) {
   if(row.options.length===1)return row.options[0];
+  const terms=searchTerms(row.query);
+  if(terms.length===1&&/^(cachi|caco|kaki|caki|khaki|persimmon)$/.test(terms[0]))return row.options.find(f=>f.fdc===169941);
   if(/^(pollo (cotto|arrosto)|cooked chicken|poulet cuit)$/.test(foodKey(row.query)))return row.options.find(f=>f.fdc===171054);
   if(/^riso (cott[oa]|crud[oa])$/.test(foodKey(row.query)))return row.options.find(f=>f.name.startsWith('Riso bianco'));
   if(/^(caju|cajou|cashews?|anacard[oi]|noix de cajou|kaju)$/.test(foodKey(row.query)))return row.options.find(f=>f.stage==='natural');
@@ -282,6 +284,21 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false) {
   }
   function variants(r) {
     const holder=r.card.querySelector('.note-choice');
+    const suggestions=r.card.querySelector('.note-similar');
+    const local=r.options.length?[]:localFoodSuggestions(r.query);
+    suggestions.hidden=!local.length;
+    suggestions.innerHTML=local.length?`<small>${t('Alimenti simili · Scegli se corrisponde','Similar foods · Check before choosing','Aliments proches · Vérifie avant de choisir')}</small>`+local.map((f,i)=>`<button type="button" class="btn sm" data-match="${i}">${escapeHTML(f.name)}</button>`).join(''):'';
+    suggestions.onclick=e=>{
+      const choice=e.target.closest('[data-match]');
+      if(!choice)return;
+      r.food=local[Number(choice.dataset.match)];
+      r.options=[r.food];
+      r.query=r.food.name;
+      r.card.querySelector('[type=search]').value=r.query;
+      variants(r);check();
+    };
+    r.card.querySelector('.note-brand').hidden=!!r.food&&FOOD_LIBRARY.includes(r.food);
+    r.card.querySelector('.note-manual').hidden=!!r.food;
     const groups=new Set(r.options.filter(f=>f.group).map(f=>f.group));
     const common=groups.size===1?r.options.filter(f=>f.group).sort(prepOrder):[];
     const group=r.food?prepOptions(r.food):common;
@@ -321,7 +338,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false) {
     r.food=r.stored||defaultNoteFood(r);
     const card=r.card=document.createElement('section');
     card.className='note-row';
-    const tryWeb=t('Cerca online','Search online','Chercher en ligne');
+    const tryWeb=t('Cerca marca online','Search brands online','Chercher une marque');
     const inputId='note-amount-'+list.childElementCount;
     card.innerHTML=`<div class="note-source"><input type="checkbox" checked ${editing?'hidden':''} aria-label="${escapeHTML(r.original)}">
       <button type="button" class="note-review"><span><small class="note-meal"></small><b class="note-name"></b></span><b class="note-weight"></b>${ico('chevron','sm')}</button></div>
@@ -336,10 +353,16 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false) {
         <label class="field" ${editing?'hidden':''}>${t('Pasto','Meal','Repas')}<select>${mealOptions(r.meal)}</select></label>
       </div>
       <div class="note-choice"></div>
+      <div class="note-similar" hidden></div>
       <button type="button" class="btn sm note-unit" hidden>${t('Cambia unità e reinserisci il peso','Change unit and re-enter amount','Changer l’unité et la quantité')}</button>
       <details ${r.options.length?'':'open'}><summary>${t('Cambia alimento','Change food','Changer d’aliment')}</summary>
         <input type="search" aria-label="${t('Nome alimento','Food name','Nom')}" maxlength="100" value="${escapeHTML(r.query)}">
-        <button type="button" class="btn sm note-online">${tryWeb}</button><small role="status">${t('Solo il nome viene inviato a Open Food Facts.','Only the name is sent to Open Food Facts.','Seul le nom est envoyé à Open Food Facts.')}</small>
+        <details class="note-manual"><summary>${t('Inserisci valori a mano','Enter values manually','Saisir les valeurs')}</summary>
+          <small>${t('Valori per','Values per','Valeurs pour')} 100 ${r.unit}</small>
+          <div class="note-fields">${foodFields.map(([key],i)=>`<label class="field">${['kcal',t('Proteine','Protein','Protéines')+' (g)',t('Carboidrati','Carbs','Glucides')+' (g)',t('Grassi','Fat','Lipides')+' (g)'][i]}<input type="text" data-fact="${key}" inputmode="decimal" maxlength="8" placeholder="—"></label>`).join('')}</div>
+          <small role="status"></small><button type="button" class="btn sm">${t('Usa questi valori','Use these values','Utiliser ces valeurs')}</button>
+        </details>
+        <div class="note-brand"><button type="button" class="btn sm note-online">${tryWeb}</button><small role="status">${t('Per prodotti confezionati. Solo il nome viene inviato a Open Food Facts.','For packaged products. Only the name is sent to Open Food Facts.','Produits emballés. Seul le nom est envoyé à Open Food Facts.')}</small></div>
       </details></div>`;
     const review=card.querySelector('.note-review');
     function showEditor(open){
@@ -420,8 +443,25 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false) {
     const meal=card.querySelector('select');
     meal.onchange=()=>{r.meal=meal.value;check()};
     const search=card.querySelector('[type=search]'),status=card.querySelector('.note-online + [role=status]');
+    const manual=card.querySelector('.note-manual');
+    manual.querySelector('button').onclick=()=>{
+      const item={name:search.value.trim(),unit:r.unit};
+      for(const field of manual.querySelectorAll('[data-fact]')){
+        const value=field.value.trim().replace(',','.');
+        item[field.dataset.fact]=/^\d+(?:\.\d+)?$/.test(value)?Number(value):null;
+      }
+      if(!nutritionComplete(item)){
+        manual.querySelector('[role=status]').textContent=t('Controlla il nome e i quattro valori per 100 '+r.unit+'.','Check the name and all four values.','Vérifie le nom et les quatre valeurs.');
+        return;
+      }
+      r.web.cancel();status.textContent='';
+      r.food=item;r.options=[item];r.query=item.name;
+      variants(r);check();
+    };
     search.oninput=()=>{
       r.web.cancel();status.textContent='';
+      manual.querySelectorAll('[data-fact]').forEach(field=>field.value='');
+      manual.querySelector('[role=status]').textContent='';
       r.query=search.value;r.options=noteMatches(r.query);r.food=defaultNoteFood(r);
       variants(r);check();
     };
@@ -454,7 +494,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false) {
     list.addEventListener('input',syncText);
     list.addEventListener('change',syncText);
     list.addEventListener('click',e=>{
-      if(e.target.closest('[data-spoon],[data-prep],.note-unit,.spoon-reset,.spoon-save'))syncText();
+      if(e.target.closest('[data-spoon],[data-prep],[data-match],.note-unit,.spoon-reset,.spoon-save,.note-manual button'))syncText();
     });
   }
   function parse(){

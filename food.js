@@ -28,7 +28,14 @@ function foodMatches(q) {
   return matches.sort((a,b)=>a.rank-b.rank);
 }
 function catalogList(results) {
-  if(!results.length)return `<p class="subtle-note">${foodText('Nessun risultato. Prova un nome più breve o usa Manuale.','No results. Try a shorter name or use Manual.','Aucun résultat. Essaie un nom plus court ou la saisie manuelle.')}</p>`;
+  if(!results.length){
+    const suggested=localFoodSuggestions($('foodSearch').value);
+    if(suggested.length){
+      const catalog=allFoodCatalog();
+      return `<p class="subtle-note">${foodText('Alimenti simili · Scegli solo se corrispondono.','Similar foods · Select only a match.','Aliments proches · Vérifie avant de choisir.')}</p>`+catalogList(suggested.map(f=>({f,i:catalog.indexOf(f)})));
+    }
+    return `<p class="subtle-note">${foodText('Nessun risultato. Prova un nome più breve o usa Manuale.','No results. Try a shorter name or use Manual.','Aucun résultat. Essaie un nom plus court ou la saisie manuelle.')}</p>`;
+  }
   return results.map(({f,i})=>`<button type="button" class="catalog-option" data-food-index="${i}">
     <span><b>${escapeHTML(f.name)}</b><small>${fmt(f.kcal)} kcal / 100 ${foodUnit(f)}${FOOD_LIBRARY.includes(f)?'':foodText(' · Salvato',' · Saved',' · Enregistré')}</small></span>${ico('chevron','sm')}</button>`).join('');
 }
@@ -49,7 +56,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
       <label class="field search-box">${ico('search')}<input id="foodSearch" type="search" autocomplete="off" placeholder="${t('Cerca riso cotto, pollo, avocado…','Search foods…','Cherche un aliment…')}" aria-label="${t('Cerca un alimento','Find food','Chercher un aliment')}"></label>
       <button type="button" class="btn note-entry" id="catalogNote">${ico('list','sm')}${t('Importa da nota','Import from note','Importer une note')}</button>
       <div id="nameLookup" hidden>
-        <button type="button" class="btn" id="webSearch">${ico('search','sm')}${t('Cerca online','Search online','Chercher en ligne')}</button>
+        <button type="button" class="btn" id="webSearch">${ico('search','sm')}${t('Cerca marca online','Search brands online','Chercher une marque')}</button>
         <small>Open Food Facts · ODbL</small>
       </div>
       <p class="subtle-note" id="webStatus" role="status"></p>
@@ -205,7 +212,12 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   search.oninput=()=>{
     resetSearch();
     const result=foodMatches(search.value);
-    if(result.length===1 && foodKey(search.value).length>=3) {choose(result[0].f,'catalog',true);return}
+    if(result.length===1 && foodKey(search.value).length>=3) {
+      const food=result[0].f;
+      choose(food,'catalog',true);
+      if(FOOD_LIBRARY.includes(food)&&!food.barcode)$('nameLookup').hidden=true;
+      return;
+    }
     portion.hidden=true;
     submit.disabled=true;
     $('catalogResults').hidden=false;

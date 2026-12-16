@@ -4,7 +4,7 @@ function colors(){return `<label class="field">Lingua<select id="language">${['I
 document.addEventListener('change',e=>{if(e.target.id==='language'){state.settings.lang=Number(e.target.value);saveState();location.reload()}})
 function historyRows(){return state.workouts.slice().reverse().filter(w=>w.date===(logDay||TODAY())&&w.exercise.toLowerCase().includes(logQuery.toLowerCase())).map(w=>workRow(w,true)).join('')||'Nessun esercizio per questa ricerca.'}
 function journal(){return `<section class="span-12 panel panel-pad"><h2>Registro esercizi</h2><label class="field">Giorno<input type="date" id="logDay" value="${logDay||TODAY()}"></label><label class="field">Cerca nel giorno<input id="logQuery" placeholder="Es. squat" value="${escapeHTML(logQuery)}"></label><div id="records" style="max-height:340px;overflow:auto;padding:12px 0">${historyRows()}</div></section>`}
-function progress(name){const rows=liftHistory(name);return rows.length?'<b>'+escapeHTML(name)+'</b> · Miglior carico per registrazione<div class="chart-wrap">'+lineChart(rows.slice(-12))+'</div>'+rows.slice(-3).reverse().map(w=>shortDate(w.date)+' · '+w.sets.map(s=>fmt(s.kg,1)+' kg × '+fmt(s.reps)).join(', ')).join('<br>'):'Nessuna serie precedente'}
+function progress(name){const rows=liftHistory(name);return rows.length?'<b>'+escapeHTML(name)+'</b> · Miglior carico per registrazione<div class="chart-wrap">'+lineChart(rows.slice(-12))+'</div>'+rows.slice(-3).reverse().map(w=>shortDate(w.date)+' · '+escapeHTML(notesSeries(w.sets))).join('<br>'):'Nessuna serie precedente'}
 
 function liftKey(name) {
   return String(name ?? '').trim().replace(/\s+/g,' ').toLowerCase();
@@ -44,11 +44,11 @@ function liftStats(name) {
   if (!rows.length) return `<div class="lift-empty">${ico('trending')}<span>Registra la prima serie per vedere qui i tuoi progressi.</span></div>`;
   // For unweighted exercises, compare the highest rep count in a single set.
   const weighted = rows.some(w=>bestKg(w)>0);
-  const values = rows.map(w=>weighted ? bestKg(w) : Math.max(...w.sets.map(s=>num(s.reps))));
+  const values = rows.map(w=>weighted ? bestKg(w) : Math.max(...liftParts(w.sets).map(s=>num(s.reps))));
   const unit = weighted ? 'kg' : 'rep';
   const latest = values[values.length-1];
   const change = rows.length>1 ? Math.round((latest - values[values.length-2])*100)/100 : null;
-  const sets = w=>weighted ? notesSeries(w.sets) : w.sets.map(s=>fmt(s.reps)).join(' / ')+' rep';
+  const sets = w=>weighted||w.sets.some(s=>safeArr(s.drops).length) ? notesSeries(w.sets) : w.sets.map(s=>fmt(s.reps)).join(' / ')+' rep';
   return `<div class="lift-stats">
     <div class="lift-caption">${weighted?'Carico massimo per registrazione':'Ripetizioni massime per serie'}</div>
     <div class="lift-metrics">
@@ -248,8 +248,9 @@ function diaryReport(period) {
     for (const lift of lifts) {
       const series = safeArr(lift.sets);
       sets += series.length;
-      lines.push('• ' + lift.exercise + ' · ' + series.map(s =>
-        fmt(s.kg,2) + ' kg × ' + s.reps).join(', '));
+      const details=series.some(s=>safeArr(s.drops).length)?notesSeries(series):
+        series.map(s=>fmt(s.kg,2)+' kg × '+s.reps).join(', ');
+      lines.push('• '+lift.exercise+' · '+details);
       if (lift.note) lines.push(lift.note);
     }
     if (stepCount != null || activities.length) lines.push('', 'Movimento');
@@ -294,6 +295,13 @@ function diaryReport(period) {
 }
 
 function notesSeries(sets) {
+  if(safeArr(sets).some(set=>safeArr(set.drops).length)){
+    const format=s=>fmt(s.kg,2)+' kg × '+fmt(s.reps);
+    return safeArr(sets).map((set,i)=>{
+      const drops=safeArr(set.drops).filter(Boolean).map(d=>'Drop set '+format(d));
+      return [foodText('Serie','Set','Série')+' '+(i+1)+' · '+format(set),...drops].join(' → ');
+    }).join(' / ');
+  }
   const groups = [];
   for (const set of safeArr(sets)) {
     const last = groups[groups.length - 1];
