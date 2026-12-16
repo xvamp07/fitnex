@@ -231,7 +231,7 @@ function diaryReport(period) {
       for (const food of entries) {
         const grams = num(food.grams);
         const portion = key => fmt(num(food[key])*grams/100,1);
-        lines.push('• ' + food.name + ' · ' + fmt(grams,1) + ' g · ' + portion('kcal') +
+        lines.push('• ' + food.name + ' · ' + fmt(grams,1) + ' ' + foodUnit(food) + ' · ' + portion('kcal') +
           ' kcal · P ' + portion('protein') + ' g · C ' + portion('carbs') + ' g · G ' + portion('fat') + ' g');
         if (food.note) lines.push(food.note);
       }
@@ -322,7 +322,7 @@ function iphoneDiary(period) {
       if (!entries.length) continue;
       lines.push('',meal === 'Spuntini' ? 'Snack' : meal || 'Pasto');
       for (const food of entries) {
-        lines.push(fmt(food.grams,1)+' g di '+food.name);
+        lines.push(fmt(food.grams,1)+' '+foodUnit(food)+' di '+food.name);
         if (food.note) lines.push(food.note);
       }
     }

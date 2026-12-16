@@ -22,6 +22,7 @@
   }
   function foodSnapshot(food) {
     return {
+      ...foodMeta(food),
       name: String(food.name || "").trim().slice(0, 85),
       grams: safeAmount(food.grams),
       kcal: safeAmount(food.kcal),
@@ -77,7 +78,7 @@
         ? '<div class="fxmeal-grid">' + cards + '</div>'
         : '<div class="fxmeal-empty">Nessun pasto preferito ancora salvato. Registra un pasto, poi seleziona «Salva» qui sotto.</div>') +
       (mealButtons ? '<div class="fxmeal-shortcuts"><span class="fxmeal-detail">Dal giorno selezionato:</span>' + mealButtons + '</div>' : '') +
-      '<p class="fxmeal-foot">I preferiti sono salvati sul dispositivo e inclusi nel backup FITNEX. Correggi i valori per 100 g se cambiano marca o preparazione.</p></section>';
+      '<p class="fxmeal-foot">I preferiti sono salvati sul dispositivo e inclusi nel backup FITNEX. Correggi i valori per 100 g o 100 ml se cambiano marca o preparazione.</p></section>';
   }
   window.renderNutrition = function () {
     const base = originalNutrition();

@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=31">
-  <link rel="stylesheet" href="./scanner.css?v=31">
+  <link rel="manifest" href="./manifest.webmanifest?v=32">
+  <link rel="stylesheet" href="./scanner.css?v=32">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=31">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=32">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=31">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=32">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,10 +55,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=31">
-<link rel="stylesheet" href="./activity.css?v=31">
-<link rel="stylesheet" href="./meals.css?v=31">
-<link rel="stylesheet" href="./studio.css?v=31">
+<link rel="stylesheet" href="./fitnex-extras.css?v=32">
+<link rel="stylesheet" href="./activity.css?v=32">
+<link rel="stylesheet" href="./meals.css?v=32">
+<link rel="stylesheet" href="./studio.css?v=32">
+<link rel="stylesheet" href="./food.css?v=32">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -104,13 +105,14 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
   </section>
   <div id="mainContent"></div>
 </main>
-<footer class="app-footer"><span>FITNEX 6.0</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 6.1</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./plus.js?v=31"></script><script src="./home.js?v=31"></script><script src="./activity.js?v=31"></script><script src="./meals.js?v=31"></script><script>'use strict';
+<script defer src="./zxing.min.js?v=32"></script><script src="./barcode.js?v=32"></script><script src="./food.js?v=32"></script>
+<script src="./plus.js?v=32"></script><script src="./home.js?v=32"></script><script src="./activity.js?v=32"></script><script src="./meals.js?v=32"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -135,6 +137,102 @@ const FOOD_LIBRARY=[
   ['Pomodoro',18,.9,3.9,.2,'🍅'],['Olio d’oliva',884,0,0,100,'🫒'],['Burro d’arachidi',588,25,20,50,'🥜'],['Mandorle',579,21.2,21.6,49.9,'🥜'],
   ['Datteri',277,1.8,75,.2,'🌴'],['Miele',304,.3,82.4,0,'🍯'],['Whey protein (esempio)',400,80,8,6,'🥤']
 ].map(([name,kcal,protein,carbs,fat,emoji])=>({name,kcal,protein,carbs,fat,emoji}));
+// USDA FoodData Central, SR Legacy (2018). Per 100 g, with source IDs.
+FOOD_LIBRARY.push(...[
+  ["Riso bianco (crudo)",365.0,7.13,79.95,0.66,169756,"riso secco raw rice riz cru"],
+  ["Riso integrale (crudo)",367.0,7.54,76.25,3.2,169703,"riso secco brown rice riz complet"],
+  ["Riso integrale (cotto)",123.0,2.74,25.58,0.97,169704,"brown rice riz complet cuit"],
+  ["Pasta (secca)",371.0,13.04,74.67,1.51,168927,"cruda spaghetti penne dry"],
+  ["Pasta integrale (secca)",352.0,13.87,73.37,2.93,169738,"cruda"],
+  ["Couscous (secco)",376.0,12.76,77.43,0.64,169699,"cous cous crudo"],
+  ["Couscous (cotto)",112.0,3.79,23.22,0.16,169700,"cous cous cuit"],
+  ["Quinoa (cruda)",368.0,14.12,64.16,6.07,168874,""],
+  ["Quinoa (cotta)",120.0,4.4,21.3,1.92,168917,""],
+  ["Patate (crude)",77.0,2.05,17.49,0.09,170026,"patata"],
+  ["Patate al forno con buccia",93.0,2.5,21.15,0.13,170093,"patata"],
+  ["Patate dolci (crude)",86.0,1.57,20.12,0.05,168482,"patata"],
+  ["Patate dolci al forno",90.0,2.01,20.71,0.15,168483,"patata"],
+  ["Petto di pollo (crudo)",120.0,22.5,0.0,2.62,171077,"chicken poulet"],
+  ["Petto di tacchino (crudo)",114.0,23.66,0.14,1.48,171098,""],
+  ["Petto di tacchino (arrosto)",147.0,30.13,0.0,2.08,171496,"cotto"],
+  ["Manzo macinato 10% grassi (crudo)",176.0,20.0,0.0,10.0,174030,"carne bovina"],
+  ["Merluzzo (crudo)",82.0,17.81,0.0,0.67,171955,""],
+  ["Merluzzo (cotto)",105.0,22.83,0.0,0.86,171956,""],
+  ["Salmone (crudo)",208.0,20.42,0.0,13.42,175167,"salmon"],
+  ["Tonno sott’olio (sgocciolato)",198.0,29.13,0.0,8.21,173708,""],
+  ["Sardine sott’olio (sgocciolate)",208.0,24.62,0.0,11.45,175139,""],
+  ["Gamberi (crudi)",71.0,13.61,0.91,1.01,174210,""],
+  ["Gamberi (cotti)",119.0,22.78,1.52,1.7,171971,""],
+  ["Albume d’uovo (crudo)",52.0,10.9,0.73,0.17,172183,"bianchi uova"],
+  ["Uovo sodo",155.0,12.58,1.12,10.61,173424,"uova sode"],
+  ["Lenticchie (secche)",352.0,24.63,63.35,1.06,172420,"crude"],
+  ["Ceci (secchi)",378.0,20.47,62.95,6.04,173756,"crudi"],
+  ["Tofu compatto",144.0,17.27,2.78,8.72,172475,""],
+  ["Hummus fatto in casa",177.0,4.86,20.12,8.59,172454,""],
+  ["Pane pita bianco",275.0,9.1,55.7,1.2,172816,""],
+  ["Yogurt greco 0% naturale",59.0,10.19,3.6,0.39,170894,"greek yogurt"],
+  ["Yogurt greco magro naturale",73.0,9.95,3.94,1.92,170903,""],
+  ["Yogurt greco intero naturale",97.0,9.0,3.98,5.0,171304,""],
+  ["Latte scremato",34.0,3.37,4.96,0.08,171269,""],
+  ["Mozzarella di latte intero",299.0,22.17,2.4,22.14,170845,""],
+  ["Parmigiano",392.0,35.75,3.22,25.0,170848,"parmesan"],
+  ["Ricotta di latte intero",150.0,7.54,7.27,10.18,170851,""],
+  ["Fiocchi di latte 2%",81.0,10.45,4.76,2.27,172182,""],
+  ["Feta",265.0,14.21,3.88,21.49,173420,""],
+  ["Avocado",160.0,2.0,8.53,14.66,171705,""],
+  ["Lamponi",52.0,1.2,11.94,0.65,167755,""],
+  ["Fragole",32.0,0.67,7.68,0.3,167762,""],
+  ["Anguria",30.0,0.61,7.55,0.15,167765,""],
+  ["Kiwi verde",61.0,1.14,14.66,0.52,168153,""],
+  ["Ananas",50.0,0.54,13.12,0.12,169124,""],
+  ["Melagrana",83.0,1.67,18.7,1.17,169134,"melograno"],
+  ["Mango",60.0,0.82,14.98,0.38,169910,""],
+  ["Pesca gialla",39.0,0.91,9.54,0.25,169928,""],
+  ["Prugna",46.0,0.7,11.42,0.28,169949,""],
+  ["Albicocche",48.0,1.4,11.12,0.39,171697,""],
+  ["Mirtilli",57.0,0.74,14.49,0.33,171711,""],
+  ["Ciliegie",63.0,1.06,16.01,0.2,171719,""],
+  ["Fichi",74.0,0.75,19.18,0.3,173021,""],
+  ["Uva",69.0,0.72,18.1,0.16,174683,""],
+  ["Limone senza buccia",29.0,1.1,9.32,0.3,167746,""],
+  ["Cetriolo con buccia",15.0,0.65,3.63,0.11,168409,""],
+  ["Zucca (cruda)",26.0,1.0,6.5,0.1,168448,""],
+  ["Zucca (bollita)",20.0,0.72,4.9,0.07,168449,"cotta"],
+  ["Spinaci (crudi)",23.0,2.86,3.63,0.39,168462,""],
+  ["Spinaci (bolliti)",23.0,2.97,3.75,0.26,168463,"cotti"],
+  ["Fagiolini (bolliti)",35.0,1.89,7.88,0.28,169141,"cotti"],
+  ["Melanzane (crude)",25.0,0.98,5.88,0.18,169228,""],
+  ["Melanzane (bollite)",35.0,0.83,8.73,0.23,169229,"cotte"],
+  ["Aglio",149.0,6.36,33.06,0.5,169230,""],
+  ["Lattuga verde",15.0,1.36,2.87,0.15,169249,"insalata"],
+  ["Funghi champignon (crudi)",22.0,3.09,3.26,0.34,169251,""],
+  ["Funghi champignon (bolliti)",28.0,2.17,5.29,0.47,169252,"cotti"],
+  ["Zucchine (crude)",17.0,1.21,3.11,0.32,169291,""],
+  ["Zucchine (bollite)",15.0,1.14,2.69,0.36,169292,"cotte"],
+  ["Rucola",25.0,2.58,3.65,0.66,169387,""],
+  ["Cavolo (crudo)",25.0,1.28,5.8,0.1,169975,""],
+  ["Cavolo (bollito)",23.0,1.27,5.51,0.06,169976,"cotto"],
+  ["Cavolfiore (crudo)",25.0,1.92,4.97,0.28,169986,""],
+  ["Cavolfiore (bollito)",23.0,1.84,4.11,0.45,170397,"cotto"],
+  ["Cipolla (cruda)",40.0,1.1,9.34,0.1,170000,""],
+  ["Cipolla (bollita)",44.0,1.36,10.15,0.19,170001,"cotta"],
+  ["Peperone rosso (crudo)",26.0,0.99,6.03,0.3,170108,""],
+  ["Peperone rosso (bollito)",28.0,0.92,6.7,0.2,170110,"cotto"],
+  ["Broccoli (crudi)",34.0,2.82,6.64,0.37,170379,""],
+  ["Carote (bollite)",35.0,0.76,8.22,0.18,170394,"cotte"],
+  ["Piselli (crudi)",81.0,5.42,14.45,0.4,170419,""],
+  ["Piselli (bolliti)",84.0,5.36,15.63,0.22,170420,"cotti"],
+  ["Anacardi",553.0,18.22,30.19,43.85,170162,""],
+  ["Pistacchi",560.0,20.16,27.17,45.32,170184,""],
+  ["Noci",654.0,15.23,13.71,65.21,170187,""],
+  ["Nocciole",628.0,14.95,16.7,60.75,170581,""],
+  ["Arachidi",567.0,25.8,16.13,49.24,172430,""],
+  ["Semi di chia",486.0,16.54,42.12,30.74,170554,""]
+].map(([name,kcal,protein,carbs,fat,fdc,alias])=>({name,kcal,protein,carbs,fat,fdc,alias})));
+Object.assign(FOOD_LIBRARY.find(f=>f.name==='Riso bianco (cotto)'),{alias:'white rice cooked riz blanc cuit',fdc:169757});
+Object.assign(FOOD_LIBRARY.find(f=>f.name==='Petto di pollo (cotto)'),{alias:'chicken poulet griglia piastra',fdc:171477});
+Object.assign(FOOD_LIBRARY.find(f=>f.name==='Pasta (cotta)'),{alias:'penne spaghetti pasta cotto'});
+FOOD_LIBRARY.find(f=>f.name==='Uovo intero (senza guscio)').alias='uova crude crudo';
 const EXERCISES=['Bench Press','Incline Bench Press','Dumbbell Chest Press','Lat Pulldown','Chest Supported Row','Seated Cable Row','Shoulder Press','Lateral Raises','Rear Delt Raises','Seated Dumbbell Curl','Hammer Curl','Triceps Extension','Triceps Pushdown','Bulgarian Split Squat','Hack Squat','Leg Extension','Leg Curl','Hip Thrust','Standing Calf Raise','Seated Calf Raise','Reverse Curl','Shrugs','Back Extension','Hanging Leg Raises','Reverse Crunch','Cable Crunch','Dips','Squat','Pull Up','Push Up'];
 const initialState=()=>({activities:[],activityTimer:null,foods:[],workouts:[],routines:[],customFoods:[],mealTemplates:[],settings:{calories:null,protein:null,carbs:null,fat:null,theme:'dark'}});
 const safeArr=v=>Array.isArray(v)?v:[];
@@ -239,7 +337,10 @@ function macroChart(day,totals){
 function statTiles(day){const totals=foodTotals(day),shares=macroShares(totals);return `<div class="stats-grid">${[
   ['Proteine',totals.protein,'protein',ico('bolt'),'g'],['Carboidrati',totals.carbs,'carbs',ico('target'),'g'],['Grassi',totals.fat,'fat',ico('apple'),'g']
 ].map(([label,n,k,i,unit])=>{const target=totalSettings(k);return `<div class="stat-tile"><div class="stat-tile-head"><span class="meta-label">${label}</span><span class="stat-tile-icon">${i}</span></div><div class="stat-num">${fmt(n,1)} <small>${unit} · ${shares[k]}</small></div><div class="stat-line"><span style="width:${pct(n,target)}%"></span></div><div class="stat-foot">${target?`${fmt(n,1)} / ${fmt(target)} g`:'Obiettivo non impostato'}</div></div>`}).join('')}</div>`}
-function foodRow(f,editable=false){const kcal=num(f.grams)*num(f.kcal)/100,pro=num(f.grams)*num(f.protein)/100;const graphic=f.photo?`<img loading="lazy" src="${escapeHTML(f.photo)}" alt="Foto alimento">`:(FOOD_LIBRARY.find(x=>x.name===f.name)?.emoji||'🍽️');return `<div class="data-row"><span class="entry-icon">${graphic}</span><div class="row-info"><div class="row-title">${escapeHTML(f.name)}</div><div class="row-detail">${fmt(f.grams,1)} g · ${fmt(pro,1)} g proteine</div></div><div class="row-value">${fmt(kcal)}<small>kcal</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica alimento" aria-label="Modifica alimento" data-action="edit-food" data-id="${escapeHTML(f.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina alimento" aria-label="Elimina alimento" data-action="delete-food" data-id="${escapeHTML(f.id)}">${ico('trash')}</button></div>`:''}</div>`}
+function foodRow(f,editable=false){const kcal=num(f.grams)*num(f.kcal)/100,pro=num(f.grams)*num(f.protein)/100;const graphic=f.photo?`<img loading="lazy" src="${escapeHTML(f.photo)}" alt="Foto alimento">`:(FOOD_LIBRARY.find(x=>x.name===f.name)?.emoji||'🍽️');return `<div class="data-row"><span class="entry-icon">${graphic}</span><div class="row-info"><div class="row-title">${escapeHTML(f.name)}</div><div class="row-detail">${fmt(f.grams,1)} ${foodUnit(f)}
+<div class="food-summary"><span>${foodText('Proteine','Protein','Protéines')} ${fmt(pro,1)} g</span>
+<span>${foodText('Carboidrati','Carbs','Glucides')} ${fmt(num(f.grams)*num(f.carbs)/100,1)} g</span>
+<span>${foodText('Grassi','Fat','Lipides')} ${fmt(num(f.grams)*num(f.fat)/100,1)} g</span></div></div></div><div class="row-value">${fmt(kcal)}<small>kcal</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica alimento" aria-label="Modifica alimento" data-action="edit-food" data-id="${escapeHTML(f.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina alimento" aria-label="Elimina alimento" data-action="delete-food" data-id="${escapeHTML(f.id)}">${ico('trash')}</button></div>`:''}</div>`}
 function workRow(log,editable=false){const n=safeArr(log.sets).length,rep=safeArr(log.sets).map(s=>fmt(s.reps)).join(' / ');return `<div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">${escapeHTML(log.exercise)}</div><div class="row-detail">${shortDate(log.date)} · ${n} ${n===1?'serie':'serie'} · reps ${escapeHTML(rep||'—')}</div></div><div class="row-value">${fmt(bestKg(log),1)}<small>kg max</small></div>${editable?`<div class="row-actions"><button class="tiny-btn" title="Modifica registrazione" aria-label="Modifica registrazione" data-action="edit-work" data-id="${escapeHTML(log.id)}">${ico('edit')}</button><button class="tiny-btn danger" title="Elimina registrazione" aria-label="Elimina registrazione" data-action="delete-work" data-id="${escapeHTML(log.id)}">${ico('trash')}</button></div>`:''}</div>`}
 function barPlot(days){const data=days.map(d=>({d,total:foodTotals(d).kcal}));const max=Math.max(1,...data.map(x=>x.total));const short=['dom','lun','mar','mer','gio','ven','sab'];return `<div class="bar-plot" role="img" aria-label="Calorie registrate nei sette giorni recenti">${data.map(({d,total})=>{const parts=d.split('-');const date=new Date(+parts[0],+parts[1]-1,+parts[2]);return `<div class="bar-col ${total<=0?'no-data':''}" title="${shortDate(d)}: ${fmt(total)} kcal"><strong>${total?fmt(total):'—'}</strong><div class="bar" style="height:${total?Math.max(8,total/max*127):5}px"></div><span>${short[date.getDay()]}</span></div>`}).join('')}</div>`}
 function lineChart(values){if(!values.length)return emptyState('chart','Grafico in attesa','Registra un esercizio per visualizzare i suoi carichi nel tempo.');const items=values.slice(-9);const vals=items.map(x=>Math.max(0,bestKg(x)));const w=660,h=205,left=35,right=18,top=23,bottom=33,plotW=w-left-right,plotH=h-top-bottom;const max=Math.max(1,...vals)*1.13;const x=i=>left+(vals.length===1?plotW/2:(i/(vals.length-1))*plotW),y=v=>top+plotH-(v/max)*plotH;const points=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');const polygon=`${x(0)},${top+plotH} ${points} ${x(vals.length-1)},${top+plotH}`;
@@ -247,7 +348,7 @@ const grids=[0,1,2,3].map(i=>{const n=max*i/3, yy=y(n);return `<line x1="${left}
 function selectedExercise(){const names=exerciseNames();if(!names.includes(view.selectedExercise))view.selectedExercise=names[0]||'';return view.selectedExercise}
 function workoutChartPanel(){return finder()}
 function renderNutrition(){const day=view.nutritionDate,totals=foodTotals(day),goal=totalSettings('calories'),logs=state.foods.filter(f=>f.date===day);return `
-${sectionIntro('Diario alimentare','Nutrizione','Aggiungi cibi, inserisci i grammi e visualizza calorie e macronutrienti.',`<div class="date-control">${ico('calendar')}<input type="date" id="nutritionDate" aria-label="Data del diario" value="${day}"></div><button class="btn" data-action="scan-food">${ico('camera')} Scanner AI</button><button class="btn primary" data-action="add-food">${ico('plus')} Nuovo alimento</button>`)}
+${sectionIntro('Diario alimentare','Nutrizione','Aggiungi cibi, inserisci i grammi e visualizza calorie e macronutrienti.',`<div class="date-control">${ico('calendar')}<input type="date" id="nutritionDate" aria-label="Data del diario" value="${day}"></div><button class="btn" data-action="scan-barcode">${barcodeIcon()} Codice a barre</button><button class="btn primary" data-action="add-food">${ico('plus')} Nuovo alimento</button>`)}
 <div class="section-grid">
 <div class="span-12 nutrition-banner"><div><span class="meta-label">ENERGIA REGISTRATA · ${escapeHTML(shortDate(day))}</span><div class="nutrition-total">${fmt(totals.kcal)} <small>kcal</small></div><span class="tagline">${logs.length} ${logs.length===1?'alimento registrato':'alimenti registrati'}</span></div><div class="nutrition-bar-wrap"><div class="nutrition-bar-head"><span>Obiettivo giornaliero</span><span>${goal?`${fmt(goal)} kcal`:'Non impostato'}</span></div><div class="nutrition-bar"><span style="width:${pct(totals.kcal,goal)}%"></span></div><div class="subtle-note" style="margin-top:10px">${goal?'Obiettivo indicativo e modificabile nelle impostazioni.':'Puoi impostare un riferimento personale nelle impostazioni.'}</div></div></div>
 <div class="span-12">${statTiles(day)}</div>
@@ -282,7 +383,7 @@ ${activitySummary()}
 function renderSettings(){const st=state.settings;const input=(name,label,placeholder)=>`<label class="field"><span>${label}</span><input name="${name}" type="number" min="1" max="10000" step="1" value="${st[name]===null||st[name]===undefined?'':escapeHTML(st[name])}" placeholder="${placeholder}"></label>`;return `
 ${sectionIntro('Profilo','Impostazioni','Personalizza FITNEX e gestisci i tuoi dati in modo sicuro.')}
 <section id="offline-status" role="status" aria-live="polite">
-  ${ico('download')}<div><strong></strong><small>Fitnex 6.0</small></div>
+  ${ico('download')}<div><strong></strong><small>Fitnex 6.1</small></div>
   <button class="btn sm" type="button" id="offline-retry" hidden></button>
 </section>
 ${diaryPanel()}${colors()}<div class="settings-grid">
@@ -290,22 +391,14 @@ ${diaryPanel()}${colors()}<div class="settings-grid">
 <div class="panel settings-card"><h2>Privacy & backup</h2><p>I tuoi pasti e allenamenti restano nel browser. GitHub Pages pubblica il codice, non crea un account né sincronizza i dispositivi.</p><div class="notice-box">${ico('shield')}<div>Per evitare di perdere i progressi, esporta periodicamente un backup. I dati possono sparire cancellando quelli del browser.</div></div><div class="setting-divider"></div><div class="setting-actions"><button class="btn primary" data-action="export">${ico('download')} Esporta backup</button><button class="btn" data-action="import">${ico('upload')} Importa backup</button></div><input type="file" accept="application/json,.json" id="importInput" hidden><div class="setting-divider"></div><button class="btn danger sm" data-action="clear-data">${ico('trash')} Cancella tutti i dati</button></div>
 <div class="panel settings-card"><h2>Aspetto</h2><p>Usa FITNEX come preferisci.</p><div class="settings-row"><div><h3>Tema</h3><p>Scuro o chiaro</p></div><button class="btn" data-action="toggle-theme">${ico(st.theme==='dark'?'sun':'moon')} ${st.theme==='dark'?'Passa a chiaro':'Passa a scuro'}</button></div><div class="setting-divider"></div><div class="settings-row"><div><h3>Valori alimentari</h3><p>I valori rapidi sono indicativi e per 100 g.</p></div>${ico('apple','lg')}</div></div>
 <div class="panel settings-card"><h2>Disponibile offline</h2><p>Controlla lo stato in alto. Puoi registrare pasti e allenamenti senza rete quando l’app è pronta. Il riconoscimento delle foto richiede Internet.</p><div class="notice-box">${ico('shield')}<div>Le registrazioni sono salvate <strong>solo su questo dispositivo</strong>. Non si sincronizzano automaticamente con un altro telefono o con il PC. Non cancellare i dati del sito e crea un backup periodico in Impostazioni</div></div><div class="setting-divider"></div><p class="subtle-note">Per installare su iPhone: apri FITNEX da Safari mentre sei online, tocca Condividi → Aggiungi alla schermata Home. Aprila una prima volta online prima di provare la modalità aereo.</p></div>
-<div class="panel settings-card"><h2>Fitnex 6.0</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
+<div class="panel settings-card"><h2>Fitnex 6.1</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
 </div>`}
-function openModal(title,subtitle,body,submitText,formId,width=''){const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(first)first.focus()},0)}
-function closeModal(){view.modal=null;view.photo=null;$('modalHost').replaceChildren();document.body.style.overflow=''}
-function presetButtons(q=''){const normalized=String(q).toLocaleLowerCase('it');const matches=allFoodCatalog().filter(x=>x.name.toLocaleLowerCase('it').includes(normalized)).slice(0,9);return matches.length?matches.map(x=>`<button type="button" class="catalog-option" data-action="food-preset" data-name="${escapeHTML(x.name)}">${escapeHTML(x.emoji||'🍽️')} ${escapeHTML(x.name)}</button>`).join(''):`<div class="subtle-note">Nessuna corrispondenza. Puoi inserire un alimento personalizzato.</div>`}
-function openFoodModal(existingId=null,preset='',preferPhoto=false){const existing=state.foods.find(f=>f.id===existingId);view.modal={type:'food',id:existing?.id||null};view.photo=existing?.photo||null;let chosen=FOOD_LIBRARY.find(f=>f.name===preset)||allFoodCatalog().find(f=>f.name===preset);const d=existing||chosen||{name:'',grams:150,kcal:'',protein:'',carbs:'',fat:'',meal:'Pranzo',date:view.nutritionDate};
-const body=`<form id="foodForm" class="stack"><div><div class="form-section-label">Cerca un alimento</div><label class="field search-box">${ico('search')}<input id="foodSearch" autocomplete="off" placeholder="Es. mela, riso cotto, tonno..." aria-label="Cerca nel catalogo"></label><div class="catalog-results" id="catalogResults">${presetButtons()}</div></div><div class="field-grid"><label class="field full-width">Nome alimento<input required maxlength="85" id="foodName" name="name" value="${escapeHTML(d.name)}" placeholder="Nome dell'alimento"></label><label class="field">Quantità consumata (g)<input required type="number" min="0.1" max="20000" step="any" name="grams" id="foodGrams" value="${escapeHTML(d.grams)}"></label><label class="field">Pasto<select id="foodMeal" name="meal">${MEALS.map(m=>`<option ${m===d.meal?'selected':''}>${m}</option>`).join('')}</select></label><label class="field">Calorie / 100 g<input required type="number" min="0" max="1000" step="any" id="foodKcal" name="kcal" value="${escapeHTML(d.kcal)}" placeholder="52"></label><label class="field">Proteine / 100 g<input required type="number" min="0" max="100" step="any" id="foodProtein" name="protein" value="${escapeHTML(d.protein)}" placeholder="0.3"></label><label class="field">Carboidrati / 100 g<input required type="number" min="0" max="100" step="any" id="foodCarbs" name="carbs" value="${escapeHTML(d.carbs)}" placeholder="14"></label><label class="field">Grassi / 100 g<input required type="number" min="0" max="100" step="any" id="foodFat" name="fat" value="${escapeHTML(d.fat)}" placeholder="0.2"></label><label class="field full-width">Data<input type="date" name="date" required value="${escapeHTML(d.date||view.nutritionDate)}"></label></div>
-<div class="food-preview"><div><div class="meta-label">PER LA QUANTITÀ INDICATA</div><div id="foodPreviewMacro" class="macros">P 0 g · C 0 g · G 0 g</div></div><div class="kcal"><span id="foodPreviewKcal">0</span> <span class="small dim">kcal</span></div></div>
-<div><div class="form-section-label">Foto del piatto <span class="subtle-note">facoltativa</span></div><div class="photo-upload"><div class="photo-upload-preview" id="photoPreview">${view.photo?`<img alt="Foto alimento" src="${escapeHTML(view.photo)}">`:ico('camera','lg')}</div><div class="photo-upload-text"><strong id="photoLabel">${view.photo?'Foto già allegata':'Scatta o scegli una foto'}</strong><span>Allega una foto al diario. Alimento e grammi vanno confermati da te: nessun riconoscimento AI attivo.</span></div><input id="foodPhoto" type="file" accept="image/*" capture="environment" aria-label="Seleziona foto del cibo"></div></div>
-<label style="display:flex;gap:9px;align-items:center;font-size:12px;color:var(--muted)"><input style="width:auto;accent-color:var(--accent)" type="checkbox" name="saveCustom" ${existing?'':'checked'}> Salva anche tra i miei alimenti rapidi (opzionale)</label>
-<label class="field">Note alimento (facoltative)<textarea name="foodNote" rows="2" maxlength="600" placeholder="Ingredienti, cottura, valori in etichetta…">${escapeHTML(existing?.note||'')}</textarea></label></form>`;
-openModal(existing?'Modifica alimento':'Aggiungi alimento','Seleziona un alimento o inserisci i valori per 100 g.',body,existing?'Salva modifiche':'Aggiungi al diario','foodForm','wide');updateFoodPreview();if(preferPhoto){$('foodPhoto').focus()}}
-function updateFoodPreview(){if(!$('foodGrams'))return;const g=Math.max(0,num($('foodGrams').value))/100;$('foodPreviewKcal').textContent=fmt(g*num($('foodKcal').value));$('foodPreviewMacro').textContent=`P ${fmt(g*num($('foodProtein').value),1)} g · C ${fmt(g*num($('foodCarbs').value),1)} g · G ${fmt(g*num($('foodFat').value),1)} g`}
-function applyFoodPreset(name){const item=allFoodCatalog().find(x=>x.name===name);if(!item)return;for(const [key,id] of [['name','foodName'],['kcal','foodKcal'],['protein','foodProtein'],['carbs','foodCarbs'],['fat','foodFat']])$(id).value=item[key];updateFoodPreview();$('foodGrams').focus();$('foodGrams').select()}
+function openModal(title,subtitle,body,submitText,formId,width=''){const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(first&&formId!=='foodForm')first.focus()},0)}
+function closeModal(){view.modal?.close?.();view.modal=null;view.photo=null;$('modalHost').replaceChildren();document.body.style.overflow=''}
 async function compressPhoto(file){if(!file.type.startsWith('image/'))throw Error('Seleziona una foto valida.');if(file.size>18*1024*1024)throw Error('Foto troppo grande (massimo 18 MB).');const img=new Image();const uri=URL.createObjectURL(file);try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=uri});const scale=Math.min(1,340/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)throw Error('Anteprima foto non disponibile.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const result=canvas.toDataURL('image/jpeg',.63);if(result.length>210000)throw Error('Foto troppo grande da salvare. Prova con un’immagine più leggera.');return result}finally{URL.revokeObjectURL(uri)}}
-function saveFood(form){const f=Object.fromEntries(new FormData(form).entries());const item={id:view.modal?.id||sid(),name:String(f.name||'').trim(),grams:Number(f.grams),date:String(f.date),meal:String(f.meal),kcal:Number(f.kcal),protein:Number(f.protein),carbs:Number(f.carbs),fat:Number(f.fat),note:String(f.foodNote||'').trim().slice(0,600),photo:view.photo||null};if(!item.name||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!MEALS.includes(item.meal)||!Number.isFinite(item.grams)||item.grams<=0||item.grams>20000||!['kcal','protein','carbs','fat'].every(k=>Number.isFinite(item[k])&&item[k]>=0&&item[k]<=(k==='kcal'?1000:100))){showToast('Controlla nome, grammi e valori nutrizionali.');return}
+function saveFood(form){
+  if ($('foodPortion').hidden || !form.reportValidity()) return;
+  const f=Object.fromEntries(new FormData(form).entries());const item={...foodMeta({...form.foodMeta,unit:f.unit}),id:view.modal?.id||sid(),name:String(f.name||'').trim(),grams:Number(f.grams),date:String(f.date),meal:String(f.meal),kcal:Number(f.kcal),protein:Number(f.protein),carbs:Number(f.carbs),fat:Number(f.fat),note:String(f.foodNote||'').trim().slice(0,600),photo:view.photo||null};if(!item.name||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!MEALS.includes(item.meal)||!Number.isFinite(item.grams)||item.grams<=0||item.grams>20000||!['kcal','protein','carbs','fat'].every(k=>Number.isFinite(item[k])&&item[k]>=0&&item[k]<=(k==='kcal'?1000:100))){showToast('Controlla nome, grammi e valori nutrizionali.');return}
   const previousFoods = state.foods;
   const previousCustom = state.customFoods;
   const index = previousFoods.findIndex(food=>food.id === item.id);
@@ -313,8 +406,8 @@ function saveFood(form){const f=Object.fromEntries(new FormData(form).entries())
   if (index >= 0) state.foods[index] = item;
   else state.foods.push(item);
   if (f.saveCustom === 'on') {
-    const custom = {name:item.name,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat,emoji:'🍽️'};
-    const match = previousCustom.findIndex(food=>food.name.toLocaleLowerCase('it') === item.name.toLocaleLowerCase('it'));
+    const custom = {...foodMeta(item),name:item.name,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat,emoji:'🍽️'};
+    const match = previousCustom.findIndex(food=>item.barcode ? packReader.canonical(food.barcode)===packReader.canonical(item.barcode) : !food.barcode && foodKey(food.name)===foodKey(item.name));
     state.customFoods = previousCustom.slice();
     if (match >= 0) state.customFoods[match] = custom;
     else state.customFoods.push(custom);
@@ -355,7 +448,7 @@ function saveWorkout(form){const vals=Object.fromEntries(new FormData(form).entr
  showToast('Allenamento salvato. Bene così!')}
 function exportBackup(){const payload={app:'FITNEX',version:2,exportedAt:new Date().toISOString(),data:state};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const href=URL.createObjectURL(blob);const a=document.createElement('a');a.href=href;a.download=`FITNEX-backup-${TODAY()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1500);showToast('Backup esportato. Conservalo al sicuro.')}
 async function importBackup(file){if(!file)return;if(file.size>9_000_000){showToast('Backup troppo grande (max 9 MB).');return}try{const raw=await file.text();const parsed=JSON.parse(raw);const value=parsed?.app==='FITNEX'&&parsed?.version===2?parsed.data:null;if(!value||!Array.isArray(value.foods)||!Array.isArray(value.workouts)||!Array.isArray(value.routines)||!Array.isArray(value.customFoods)){throw Error('Formato di backup non valido')}if(value.foods.length>25000||value.workouts.length>25000||value.routines.length>1000)throw Error('Backup troppo grande');if(!window.confirm('Importare il backup sostituirà tutti i dati FITNEX attuali in questo browser. Continuare?'))return;
-const newState={...initialState(),steps:value.steps||{},activities:cleanActivities(value.activities),foods:value.foods.filter(f=>f&&typeof f.name==='string').map(f=>({...f,photo:typeof f.photo==='string'&&f.photo.startsWith('data:image/jpeg;base64,')?f.photo:null})),workouts:value.workouts.filter(w=>w&&typeof w.exercise==='string'&&Array.isArray(w.sets)),routines:value.routines.filter(r=>r&&typeof r.name==='string'&&Array.isArray(r.exercises)),customFoods:value.customFoods.filter(f=>f&&typeof f.name==='string'),mealTemplates:safeArr(value.mealTemplates).slice(0,20).filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string'&&Array.isArray(t.items)&&t.items.length<=24).map(t=>({...t,items:t.items.filter(f=>f&&typeof f.name==='string'&&f.name.length<=85&&Number.isFinite(+f.grams)&&+f.grams>0&&+f.grams<=20000&&['kcal','protein','carbs','fat'].every(k=>Number.isFinite(+f[k])&&+f[k]>=0&&+f[k]<=(k==='kcal'?1000:100))).map(f=>({name:f.name,grams:+f.grams,kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat}))})).filter(t=>t.items.length>0),settings:{...initialState().settings,...value.settings}};const previousState=state;state=newState;view.selectedRoutine=null;view.selectedExercise='';if(!saveState()){state=previousState;showToast('Impossibile salvare il backup: memoria del browser piena.');return}render();showToast('Backup importato correttamente.')}catch(error){console.error(error);showToast('Importazione fallita: file non valido o danneggiato.')}}
+const newState={...initialState(),steps:value.steps||{},activities:cleanActivities(value.activities),foods:value.foods.filter(f=>f&&typeof f.name==='string').map(f=>({...f,photo:typeof f.photo==='string'&&f.photo.startsWith('data:image/jpeg;base64,')?f.photo:null})),workouts:value.workouts.filter(w=>w&&typeof w.exercise==='string'&&Array.isArray(w.sets)),routines:value.routines.filter(r=>r&&typeof r.name==='string'&&Array.isArray(r.exercises)),customFoods:value.customFoods.filter(f=>f&&typeof f.name==='string'),mealTemplates:safeArr(value.mealTemplates).slice(0,20).filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string'&&Array.isArray(t.items)&&t.items.length<=24).map(t=>({...t,items:t.items.filter(f=>f&&typeof f.name==='string'&&f.name.length<=85&&Number.isFinite(+f.grams)&&+f.grams>0&&+f.grams<=20000&&['kcal','protein','carbs','fat'].every(k=>Number.isFinite(+f[k])&&+f[k]>=0&&+f[k]<=(k==='kcal'?1000:100))).map(f=>({...foodMeta(f),name:f.name,grams:+f.grams,kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat}))})).filter(t=>t.items.length>0),settings:{...initialState().settings,...value.settings}};const previousState=state;state=newState;view.selectedRoutine=null;view.selectedExercise='';if(!saveState()){state=previousState;showToast('Impossibile salvare il backup: memoria del browser piena.');return}render();showToast('Backup importato correttamente.')}catch(error){console.error(error);showToast('Importazione fallita: file non valido o danneggiato.')}}
 function handleAction(el){const action=el.dataset.action,id=el.dataset.id;
 switch(action){
 case 'navigate':go(el.dataset.page);break;
@@ -363,7 +456,7 @@ case 'add-food':openFoodModal(null,el.dataset.food||'',el.dataset.photo==='1');b
 case 'scan-food':window.FitnexScanner?.open();break;
 case 'edit-food':openFoodModal(id);break;
 case 'delete-food':{const f=state.foods.find(x=>x.id===id);if(f&&confirm(`Eliminare "${f.name}" dal diario?`)){state.foods=state.foods.filter(x=>x.id!==id);saveState();render();showToast('Alimento eliminato.')}break}
-case 'food-preset':applyFoodPreset(el.dataset.name);break;
+case 'scan-barcode':openFoodModal(null,'',false,'barcode');break;
 case 'new-routine':openRoutineModal();break;
 case 'edit-routine':openRoutineModal(id);break;
 case 'home-casa':addUpperLower();break;
@@ -409,7 +502,6 @@ document.addEventListener('click',e=>{const action=e.target.closest('[data-actio
 $('modalHost').addEventListener('click',e=>{if(e.target===$('modalHost'))closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view.modal)closeModal()});
 document.addEventListener('submit',e=>{const form=e.target;if(!['foodForm','workoutForm','routineForm','routineExerciseForm','settingsForm'].includes(form.id))return;e.preventDefault();if(form.id==='foodForm')saveFood(form);if(form.id==='workoutForm')saveWorkout(form);if(form.id==='routineForm')saveRoutine(form);if(form.id==='routineExerciseForm')saveRoutineExercise(form);if(form.id==='settingsForm'){const values=Object.fromEntries(new FormData(form).entries());for(const key of ['calories','protein','carbs','fat']){const s=String(values[key]||'').trim();if(s===''){state.settings[key]=null;continue}const v=Number(s);if(!Number.isInteger(v)||v<1||v>10000){showToast('Inserisci numeri validi oppure lascia vuoti gli obiettivi.');return}state.settings[key]=v}saveState();render();showToast('Impostazioni salvate.')}});
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='foodSearch'){$('catalogResults').innerHTML=presetButtons(e.target.value)}if(['foodGrams','foodKcal','foodProtein','foodCarbs','foodFat'].includes(id))updateFoodPreview()});
 document.addEventListener('change',async e=>{if(e.target.id==='nutritionDate'){view.nutritionDate=e.target.value||TODAY();render()}if(e.target.id==='exerciseSelect'){view.selectedExercise=e.target.value;render()}if(e.target.id==='foodPhoto'){const file=e.target.files?.[0];if(!file)return;const label=$('photoLabel');if(label)label.textContent='Elaborazione foto...';try{const result=await compressPhoto(file);if(view.modal?.type!=='food')return;view.photo=result;const p=$('photoPreview');if(p)p.innerHTML=`<img src="${result}" alt="Foto alimento selezionata">`;if(label)label.textContent='Foto pronta da allegare'}catch(error){showToast(error.message||'Impossibile aprire la foto.');if(label)label.textContent='Foto non disponibile'}}if(e.target.id==='importInput'){await importBackup(e.target.files?.[0]);e.target.value=''}});
 $('themeSwitch').addEventListener('click',()=>{state.settings.theme=state.settings.theme==='light'?'dark':'light';saveState();render()});
 
@@ -457,7 +549,7 @@ function updateConnectionIndicator(){
   panel.dataset.ready = String(ready);
   panel.querySelector('strong').textContent = message;
   panel.querySelector('small').textContent = unavailable && !navigator.onLine ? labels.network :
-    'Fitnex 6.0 · ' + (navigator.onLine ? 'Online' : 'Offline');
+    'Fitnex 6.1 · ' + (navigator.onLine ? 'Online' : 'Offline');
   const retry = $('offline-retry');
   retry.hidden = !(unavailable && navigator.onLine);
   retry.textContent = labels.retry;
@@ -471,7 +563,7 @@ async function prepareOffline(repair = false){
   window.movieStatus = '';
   updateConnectionIndicator();
   try {
-    const shell = await caches.open('fitnex-app-shell-v31-lifts');
+    const shell = await caches.open('fitnex-app-shell-v32-food');
     const required = ['index.html','film.jpg',...Array.from(document.querySelectorAll('script[src],link[rel=stylesheet]'),node=>node.src || node.href)];
     const cached = new Set((await shell.keys()).map(request=>request.url));
     const missing = required.filter(path=>!cached.has(new URL(path,location.href).href));
@@ -534,10 +626,10 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
 }
 updateConnectionIndicator();
 </script>
-<script defer src="./scanner.js?v=31"></script>
+<script defer src="./scanner.js?v=32"></script>
 
-<script defer src="./fitnex-extras.js?v=31"></script>
-<script src="./language.js?v=31"></script><script>
+<script defer src="./fitnex-extras.js?v=32"></script>
+<script src="./language.js?v=32"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -748,7 +840,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=31');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=32');
 }else if(updateCasaRoutines()){
  render();
 }

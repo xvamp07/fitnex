@@ -62,6 +62,7 @@ Schede e allenamenti|Plans and workouts|Programmes et séances
 Diario e pasti preferiti|Diary and favourite meals|Journal et repas favoris
 Diario alimentare|Food diary|Journal alimentaire
 Aggiungi cibi, inserisci i grammi e visualizza calorie e macronutrienti.|Log portions to see calories and macros.|Note tes portions pour suivre les calories et les macros.
+Codice a barre|Barcode|Code-barres
 Nuovo alimento|New food|Nouvel aliment
 Obiettivo giornaliero|Daily goal|Objectif quotidien
 Non impostato|Not set|Non défini

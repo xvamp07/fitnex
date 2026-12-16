@@ -12,18 +12,7 @@ window.mealsPanel = (() => {
   });
 
   function recentFood(food) {
-    openFoodModal();
-    const form = $('foodForm');
-    for (const key of ['name','meal','grams', ...nutrients]) form.elements.namedItem(key).value = food[key];
-    form.elements.namedItem('saveCustom').checked = false;
-    updateFoodPreview();
-    // Let the shared modal finish its default focus before selecting the portion.
-    setTimeout(() => {
-      if (form.isConnected) {
-        $('foodGrams').focus();
-        $('foodGrams').select();
-      }
-    }, 0);
+    openFoodModal(null,'',false,'catalog',food);
   }
 
   function repeatMeal(day) {
@@ -53,7 +42,7 @@ window.mealsPanel = (() => {
       return Array.from(form.querySelectorAll('.repeat-row')).flatMap((row,i) => {
         if (!row.querySelector('[type=checkbox]').checked) return [];
         const f = choices[source.value][i];
-        return [{name:f.name, date:day, meal:destination.value, grams:row.querySelector('[type=number]').valueAsNumber,
+        return [{...foodMeta(f),name:f.name, date:day, meal:destination.value, grams:row.querySelector('[type=number]').valueAsNumber,
           kcal:+f.kcal, protein:+f.protein, carbs:+f.carbs, fat:+f.fat, photo:null}];
       });
     }
@@ -72,7 +61,7 @@ window.mealsPanel = (() => {
       $('repeatRows').innerHTML = foods.map(f => `<div class="repeat-row">
         <label><input type="checkbox" checked><span>${escapeHTML(f.name)}</span></label>
         <label><input type="number" inputmode="decimal" aria-label="Grammi di ${escapeHTML(f.name)}"
-          min="0.1" max="20000" required step="any" value="${Number(f.grams)}"> g</label>
+          min="0.1" max="20000" required step="any" value="${Number(f.grams)}"> ${foodUnit(f)}</label>
       </div>`).join('');
       preview();
     }
@@ -129,7 +118,7 @@ window.mealsPanel = (() => {
       ${sectionHead('Alimenti recenti', '', repeat)}
       <div class="diary-shortcuts">${Array.from(recent.values(), f =>
         `<button type="button" data-diary-copy="food" data-food-id="${escapeHTML(f.id)}">
-          <span>${escapeHTML(f.name)}</span><small>${fmt(f.grams,1)} g</small>${ico('plus','sm')}
+          <span>${escapeHTML(f.name)}</span><small>${fmt(f.grams,1)} ${foodUnit(f)}</small>${ico('plus','sm')}
         </button>`).join('')}</div></section>`;
   };
 })();
