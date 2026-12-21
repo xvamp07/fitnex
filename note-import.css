@@ -1,4 +1,15 @@
 
+/* Saved portions awaiting nutritional values */
+.paste-panel .queue-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--panel-soft)}
+.queue-list small{display:block;color:var(--muted);font-size:12px;line-height:1.55}
+.queue-item{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:8px}
+.queue-item button{border:0;background:transparent;min-height:44px;color:var(--text);text-align:left;padding:9px 0;font-size:14px;overflow-wrap:anywhere}
+.queue-item button:first-child{flex:1}
+.queue-item button:last-child{width:42px;text-align:center;color:var(--muted)}
+.queue-item b{display:block;margin-bottom:3px}
+#workoutForm .drop-cta{border-color:var(--ink);color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);min-height:44px}
+#queueName:not([hidden]){display:flex;background:var(--ink);color:#111;min-height:44px}
+#noteForm .note-choice select{width:100%;min-width:0}
 /* Calendar shared by nutrition, strength and cardio */
 .daybook{padding:clamp(12px,3vw,22px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .daybook-head,.daybook-head label,.day-cell,.day-key,.day-key span,.day-dots,.day-tools,.day-arrow{display:flex;align-items:center;gap:6px}

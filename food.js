@@ -20,12 +20,18 @@ function foodMatches(q) {
   items.forEach((f,i)=>{
     const key=foodKey(f.name), words=(key+' '+foodKey(f.alias||'')).split(' ');
     const identity=key+'|'+foodUnit(f)+'|'+foodFields.map(([k])=>f[k]).join('|');
+    if(f.usav&&(!terms.length||terms[0].length<2))return;
     if(seen.has(identity) || !terms.every(t=>words.some(w=>w.startsWith(t))))return;
     seen.add(identity);
     const rank=key===foodKey(q)?0:key.startsWith(terms[0])?1:2;
     matches.push({f,i,rank:rank+(terms.length && !FOOD_LIBRARY.includes(f) ? 0.25 : 0)});
   });
-  return matches.sort((a,b)=>a.rank-b.rank);
+  const sorted=matches.sort((a,b)=>a.rank-b.rank);
+  const primary=sorted.filter(x=>!x.f.usav);
+  if(primary.length)return primary;
+  const generic=sorted.filter(x=>x.f.usav);
+  const exact=generic.filter(x=>foodKey(x.f.name)===foodKey(q));
+  return exact.length?exact:generic.slice(0,24);
 }
 function catalogList(results) {
   if(!results.length){
@@ -37,7 +43,7 @@ function catalogList(results) {
     return `<p class="subtle-note">${foodText('Nessun risultato. Prova un nome più breve o usa Manuale.','No results. Try a shorter name or use Manual.','Aucun résultat. Essaie un nom plus court ou la saisie manuelle.')}</p>`;
   }
   return results.map(({f,i})=>`<button type="button" class="catalog-option" data-food-index="${i}">
-    <span><b>${escapeHTML(f.name)}</b><small>${fmt(f.kcal)} kcal / 100 ${foodUnit(f)}${FOOD_LIBRARY.includes(f)?'':foodText(' · Salvato',' · Saved',' · Enregistré')}</small></span>${ico('chevron','sm')}</button>`).join('');
+    <span><b>${escapeHTML(f.name)}</b><small>${fmt(f.kcal)} kcal / 100 ${foodUnit(f)}${f.usav?' · USAV':FOOD_LIBRARY.includes(f)?'':foodText(' · Salvato',' · Saved',' · Enregistré')}</small></span>${ico('chevron','sm')}</button>`).join('');
 }
 function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog',recent=null){
   const existing=state.foods.find(f=>f.id===existingId);
@@ -55,6 +61,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     <div id="foodLookup">
       <label class="field search-box">${ico('search')}<input id="foodSearch" type="search" autocomplete="off" placeholder="${t('Cerca riso cotto, pollo, avocado…','Search foods…','Cherche un aliment…')}" aria-label="${t('Cerca un alimento','Find food','Chercher un aliment')}"></label>
       <button type="button" class="btn note-entry" id="catalogNote">${ico('list','sm')}${t('Importa da nota','Import from note','Importer une note')}</button>
+      <button type="button" class="btn note-entry" id="queueName" hidden>${ico('plus','sm')}${t('Inserisci quantità e salva','Enter amount and save','Saisir la quantité et enregistrer')}</button>
       <div id="nameLookup" hidden>
         <button type="button" class="btn" id="webSearch">${ico('search','sm')}${t('Cerca marca online','Search brands online','Chercher une marque')}</button>
         <small>Open Food Facts · ODbL</small>
@@ -123,6 +130,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     online=[];
     $('webStatus').textContent='';
     $('nameLookup').hidden=foodKey(search.value).length<2;
+    $('queueName').hidden=true;
     $('catalogNote').hidden=!!search.value;
   }
   const tabs=[...form.querySelectorAll('[data-food-tab]')];
@@ -173,9 +181,10 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     info.textContent=manual ? t('Usa i valori per 100 g o 100 ml indicati sulla confezione.','Use the values for 100 g or 100 ml on the label.','Utilise les valeurs pour 100 g ou 100 ml de l’étiquette.') :
       isScan&&missing?t('Dati incompleti. Verifica e completa i campi con l’etichetta.','Incomplete data. Fill missing fields from the label.','Données incomplètes. Complète les champs avec l’étiquette.') :
       isScan?t('Controlla porzione e valori con l’etichetta.','Check the portion and values against the label.','Vérifie la portion et les valeurs sur l’étiquette.') :
-      origin==='catalog'&&FOOD_LIBRARY.includes(f)?t('Valori medi. Registra a parte olio e condimenti.','Average values. Log oil and dressings separately.','Valeurs moyennes. Note l’huile et les sauces séparément.') : t('Valori salvati sul dispositivo.','Saved on this device.','Valeurs enregistrées sur l’appareil.');
+      f.usav||origin==='catalog'&&FOOD_LIBRARY.includes(f)?t('Valori medi. Registra a parte olio e condimenti.','Average values. Log oil and dressings separately.','Valeurs moyennes. Note l’huile et les sauces séparément.') : t('Valori salvati sul dispositivo.','Saved on this device.','Valeurs enregistrées sur l’appareil.');
     if(f.source==='off') info.insertAdjacentHTML('beforeend',` <a href="https://world.openfoodfacts.org/product/${encodeURIComponent(f.barcode)}" target="_blank" rel="noopener noreferrer">Open Food Facts · ODbL</a>`);
     if(f.fdc)info.insertAdjacentHTML('beforeend',` <a href="https://fdc.nal.usda.gov/food-details/${Number(f.fdc)}/nutrients" target="_blank" rel="noopener noreferrer">USDA</a>`);
+    if(f.usav)info.insertAdjacentHTML('beforeend',' '+catalogSource());
     if(origin==='cached')info.prepend(t('Salvato · ','Saved · ','Enregistré · '));
     if(manual && form.foodMeta.barcode)info.prepend(t('Codice ','Code ','Code ')+form.foodMeta.barcode+' · ');
     updateFoodPreview();
@@ -197,6 +206,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   tabs.forEach(b=>b.onclick=()=>tabChange(b.dataset.foodTab));
   $('codeManual').onclick=()=>tabChange('manual');
   $('catalogNote').onclick=()=>{closeModal();openNoteImport()};
+  $('queueName').onclick=()=>{const name=search.value.trim();closeModal();openNoteImport('Pranzo',false,name)};
   $('webSearch').onclick=()=>{
     search.blur();
     web.run(search.value,$('webStatus'),foods=>{
@@ -212,7 +222,8 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
   search.oninput=()=>{
     resetSearch();
     const result=foodMatches(search.value);
-    if(result.length===1 && foodKey(search.value).length>=3) {
+    $('queueName').hidden=foodKey(search.value).length<2||result.length>0;
+    if(result.length===1 && foodKey(search.value).length>=3 && (!result[0].f.usav||foodKey(result[0].f.name)===foodKey(search.value))) {
       const food=result[0].f;
       choose(food,'catalog',true);
       if(FOOD_LIBRARY.includes(food)&&!food.barcode)$('nameLookup').hidden=true;

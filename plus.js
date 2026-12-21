@@ -6,7 +6,7 @@ function moveDate(day,offset){
   return d.toISOString().slice(0,10);
 }
 function daySummary(day){
-  const food=state.foods.filter(f=>f.date===day);
+  const food=[...state.foods.filter(f=>f.date===day),...waitingFoods(day)];
   const weights=state.workouts.filter(w=>w.date===day);
   const strength=strengthLog(day);
   const activity=cleanActivities(state.activities).filter(a=>a.date===day);
@@ -50,7 +50,7 @@ function diaryCalendar(day){
     </div>
     <div class="day-key"><span><i class="has-food"></i>${meals}</span><span><i class="has-move"></i>${movement}</span></div>
     <div class="day-stats">
-      <div><small>${meals}</small><b>${s.food.length?fmt(foodTotals(day).kcal)+' kcal':t('Da compilare','Not logged','À remplir')}</b></div>
+      <div><small>${meals}</small><b>${s.food.some(f=>f.pending)?t('Parziale','Partial','Partiel'):s.food.length?fmt(foodTotals(day).kcal)+' kcal':t('Da compilare','Not logged','À remplir')}</b></div>
       <div><small>${t('Kcal attive stimate','Est. active kcal','Kcal actives estimées')}</small><b>${s.energy}</b></div>
     </div>
     <div class="day-tools">
@@ -338,7 +338,9 @@ function diaryReport(period) {
     const label = new Date(date + 'T12:00:00').toLocaleDateString('it-IT',
       {weekday:'long', day:'numeric', month:'long', year:'numeric'});
     lines.push('', label.toUpperCase());
-    if (!foods.length && !lifts.length && !strength && !activities.length && stepCount == null) {
+    const awaiting=waitingFoods(date);
+    if(awaiting.length)lines.push('Totali parziali · valori in attesa',...awaiting.map(f=>f.meal+' · '+fmt(f.grams,2)+' '+foodUnit(f)+' '+f.name));
+    if (!awaiting.length && !foods.length && !lifts.length && !strength && !activities.length && stepCount == null) {
       lines.push('Nessuna registrazione');
       continue;
     }
@@ -360,7 +362,7 @@ function diaryReport(period) {
       const totals = foodTotals(date);
       for (const key of Object.keys(sum)) sum[key] += totals[key];
       lines.push('', 'Totale alimenti · ' + fmt(totals.kcal) + ' kcal', diaryNutrition(totals));
-    } else lines.push('Nessun pasto registrato');
+    } else if(!awaiting.length)lines.push('Nessun pasto registrato');
     if (lifts.length||strength) lines.push('', 'Allenamento');
     if(strength)lines.push(strengthLine(strength));
     for (const lift of lifts) {
@@ -440,7 +442,7 @@ function iphoneDiary(period) {
     const title = new Date(date+'T12:00:00').toLocaleDateString('it-IT',
       {weekday:'long',day:'numeric',month:'long',year:'numeric'});
     lines.push(title[0].toUpperCase()+title.slice(1));
-    const foods = state.foods.filter(f=>f.date===date);
+    const foods = [...state.foods.filter(f=>f.date===date),...waitingFoods(date)];
     const strength = strengthLog(date);
     const lifts = state.workouts.filter(w=>w.date===date);
     const cardio = activities.filter(a=>a.date===date);
@@ -451,7 +453,7 @@ function iphoneDiary(period) {
       if (!entries.length) continue;
       lines.push('',meal === 'Spuntini' ? 'Snack' : meal || 'Pasto');
       for (const food of entries) {
-        lines.push(fmt(food.grams,1)+' '+foodUnit(food)+' di '+food.name);
+        lines.push(fmt(food.grams,1)+' '+foodUnit(food)+' di '+food.name+(food.pending?' · valori in attesa':''));
         if (food.note) lines.push(food.note);
       }
     }
@@ -481,7 +483,8 @@ function iphoneDiary(period) {
       const km = walks.reduce((sum,a)=>sum+a.km,0);
       lines.push('• 🚶 Camminate · '+notesDuration(seconds)+' · '+fmt(km,2)+' km');
     }
-    if (foods.length) {
+    if(waitingFoods(date).length)lines.push('Totali parziali · valori in attesa');
+    if (foods.some(f=>!f.pending)) {
       const totals = foodTotals(date);
       const shares = macroShares(totals);
       lines.push('• 🍽️ Calorie mangiate · '+fmt(totals.kcal)+' kcal');

@@ -7,6 +7,10 @@ function setupFoodLibrary() {
     item.alias=[item.alias,alias].filter(Boolean).join(' ');
     if(fdc)item.fdc=fdc;
   };
+  aliases('Carote (crude)','carota carote crude crudo carrot carrots carotte carottes raw');
+  aliases('Carote (bollite)','carota carote bollita lesse lessate cotta cotto carrot carrots carotte carottes');
+  aliases('Lenticchie (cotte)','lenticchia lessate bollite lentils lentilles');
+  aliases('Lenticchie (secche)','lenticchia secca lentils lentilles');
   aliases('Fiocchi d’avena (secchi)','oat oats rolled oatmeal avoine flocons avena secca',169705);
   aliases('Anacardi','anacardo cashew cashews caju cajou kaju noix de nuts naturali',170162);
   aliases('Uovo sodo','uova bollite sode');
@@ -83,6 +87,7 @@ function searchTerms(query) {
   if(/\b(cachi|caco|caki|kaki|khaki|persimmon|banana|mela|pera|kiwi|arancia|fragole|mango|uva|pesca)\b/.test(key)){
     key=key.replace(/\b(frutta|frutto|fruits?|fresc[oa]|naturale|al naturale)\b/g,' ');
   }
+  key=key.replace(/\b(?:fatto|fatta|fatti|fatte|preparato|preparata) (?:in|a) casa\b/g,' ');
   if(/\b(salsa|sugo|passata)\b/.test(key)&&/\bpomodor[oi]\b/.test(key)){
     key=key.replace(/\b(?:fatt[oaie]|preparat[oaie]|cucinat[oaie]|casaling[oaie]|casarecci[oaie]|in casa|a casa|da me|fresc[oaie]|semplic[ei])\b/g,' ');
   }
@@ -108,7 +113,7 @@ function nutritionComplete(f){
   return f && f.name && foodFields.every(([key])=>f[key]!=='' && f[key]!=null && Number.isFinite(+f[key]) && +f[key]>=0 && +f[key]<=(key==='kcal'?1000:100));
 }
 
-// A product-name lookup is sent only after the user presses the search button.
+// Shared by on-demand product search and confirmed, saved diary entries.
 const onlineFoods=new Map();
 async function findOnlineFoods(query, signal) {
   const q=foodKey(query).slice(0,80).trim();
@@ -123,8 +128,9 @@ async function findOnlineFoods(query, signal) {
     if(!hit)continue;
     const code=String(hit.code||'');
     if(codes.has(code)||!packReader.valid(code))continue;
-    const brands=String(hit.brands||'').replace(/^[a-z]{2}:/i,'');
+    const brands=(Array.isArray(hit.brands)?hit.brands:String(hit.brands||'').split(',')).map(x=>String(x).replace(/^[a-z]{2}:/i,'').replace(/-/g,' ')).join(',');
     const f=packReader.product({...hit,brands},code);
+    if(!hit.product_name)continue;
     if(!nutritionComplete(f))continue;
     codes.add(code);
     results.push(f);
@@ -152,7 +158,7 @@ function productSearch() {
     try{
       const foods=await findOnlineFoods(q,ctrl.signal);
       if(ctrl!==pending||!status.isConnected)return;
-      status.textContent=foods.length?t('Controlla marca, preparazione ed etichetta.','Check the brand, preparation and label.','Vérifie la marque, la préparation et l’étiquette.'):t('Nessun prodotto completo. Prova il codice a barre o il nome della marca.','No complete matches. Try the brand or barcode.','Aucun résultat complet. Essaie la marque ou le code-barres.');
+      status.textContent=foods.length?t('Controlla marca, preparazione ed etichetta.','Check the brand, preparation and label.','Vérifie la marque, la préparation et l’étiquette.'):t('Nessun prodotto completo. Puoi salvare la quantità in attesa o inserire i valori manualmente.','No complete matches. Try the brand or barcode.','Aucun résultat complet. Essaie la marque ou le code-barres.');
       done(foods);
     }catch{
       if(ctrl===pending&&status.isConnected) status.textContent=t('Ricerca non disponibile. Riprova con Internet o usa il catalogo.','Search unavailable. Connect or use the catalog.','Recherche indisponible. Connecte-toi ou utilise le catalogue.');
