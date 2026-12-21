@@ -1,4 +1,47 @@
 
+/* Calendar shared by nutrition, strength and cardio */
+.daybook{padding:clamp(12px,3vw,22px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.daybook-head,.daybook-head label,.day-cell,.day-key,.day-key span,.day-dots,.day-tools,.day-arrow{display:flex;align-items:center;gap:6px}
+.daybook-head{justify-content:space-between}
+.daybook-head label{position:relative;min-height:38px;font-size:clamp(14px,3.9vw,18px);color:var(--text);cursor:pointer}
+.daybook-head label:focus-within{outline:2px solid var(--ink);border-radius:6px}
+.daybook-head label strong:first-letter{text-transform:uppercase}
+.daybook-head label svg{flex-shrink:0;color:var(--ink)}
+.daybook-head #nutritionDate{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;min-width:0;font-size:16px}
+#nutritionDate::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.daybook button:not(.btn){background:none;border:1px solid transparent;padding:0;color:var(--text);min-width:0;border-radius:12px;cursor:pointer}
+.daybook button.jump-today{color:var(--ink);font-weight:700;font-size:13px;border-color:var(--border);padding:8px 11px}
+.daybook-week{display:grid;grid-template-columns:minmax(22px,6%) repeat(7,minmax(0,1fr)) minmax(22px,6%);gap:2px}
+.daybook .day-cell{flex-direction:column;justify-content:center;min-height:70px;gap:4px}
+.daybook .day-cell[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.day-cell b{font-size:17px;font-variant-numeric:tabular-nums}
+.day-cell>span:first-child,.day-key,.day-stats small{font-size:12px;color:var(--muted)}
+.day-cell>span:first-child{text-transform:capitalize;font-weight:600}
+.day-arrow,.day-key,.day-dots{justify-content:center}
+.day-arrow.prev svg{transform:rotate(180deg)}
+.daybook button:disabled{opacity:.44;cursor:default}
+.day-dots{gap:3px}
+.day-dots i,.day-key i{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.daybook .has-food{background:var(--ink)}
+.daybook .has-move{background:var(--teal);border-radius:1px}
+.day-key{gap:16px}
+.day-stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border-soft);padding-top:12px}
+.day-stats div{display:grid;gap:4px;text-align:center;align-content:start}
+.day-stats div+div{border-left:1px solid var(--border-soft)}
+.day-stats b{font-size:15px}
+.day-tools .btn.sm{flex:1;min-width:0;min-height:42px;padding:7px 4px;font-size:13px}
+.modal-footer[hidden]{display:none!important}
+#dayReport textarea{width:100%;height:56vh;resize:vertical;font-size:16px;line-height:1.55;color:var(--text);background:transparent;border:none}
+.load-mode{margin-bottom:14px}
+.load-mode small{font-size:12px;line-height:1.5;font-weight:500}
+@media(max-width:360px){
+ .daybook{padding:10px}
+ .daybook-week{gap:0}
+ .day-cell>span:first-child{font-size:10px}
+ .day-tools .btn.sm{font-size:12px}
+ .day-stats b{font-size:13px}
+}
+
 /* Food preparation, name lookup and local note import */
 #nameLookup,.prep-options,.note-source{display:flex;align-items:center;gap:8px}
 #nameLookup{justify-content:space-between;margin-top:8px;flex-wrap:wrap}

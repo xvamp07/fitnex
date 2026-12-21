@@ -1,9 +1,126 @@
-let logDay='',logQuery='';
+let logQuery='';
+// Dates are local calendar days. UTC noon is used only for calendar arithmetic.
+function moveDate(day,offset){
+  const d=new Date(day+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+function daySummary(day){
+  const food=state.foods.filter(f=>f.date===day);
+  const weights=state.workouts.filter(w=>w.date===day);
+  const strength=strengthLog(day);
+  const activity=cleanActivities(state.activities).filter(a=>a.date===day);
+  const steps=state.steps?.[day];
+  const active=activity.map(a=>a.kcal);
+  if(weights.length||strength)active.push(strength?.active);
+  const estimates=active.filter(Number.isFinite);
+  const kcal=estimates.reduce((sum,k)=>sum+k,0);
+  return {food,weights,strength,activity,steps,hasMovement:active.length>0||steps!=null,
+    energy:estimates.length?'≈ '+fmt(kcal)+' kcal'+(estimates.length<active.length?foodText(' parziali',' partial',' partielles'):''):'—'};
+}
+function diaryCalendar(day){
+  const t=foodText,today=TODAY();
+  const locale=['it-IT','en-GB','fr-FR'][Number(state.settings.lang)||0]||'it-IT';
+  const dateLabel=(date,style)=>new Date(date+'T12:00:00').toLocaleDateString(locale,style);
+  const offset=Math.floor((Date.parse(today)-Date.parse(day))/604800000);
+  const end=moveDate(today,-7*Math.max(0,offset));
+  const days=Array.from({length:7},(_,i)=>moveDate(end,i-6));
+  const s=daySummary(day);
+  const movement=t('Movimento','Movement','Mouvement'),meals=t('Pasti','Meals','Repas');
+  const heading=dateLabel(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return `<section class="span-12 panel daybook" aria-label="${t('Diario per data','Diary by date','Journal par date')}">
+    <div class="daybook-head">
+      <label>${ico('calendar','sm')}<strong>${heading}</strong>
+        <input type="date" id="nutritionDate" aria-label="${t('Data del diario','Diary date','Date du journal')}" value="${day}" max="${today}" min="1900-01-01">
+      </label>
+      <button type="button" data-day-pick="${today}" class="jump-today" ${day===today?'disabled':''}>${t('Oggi','Today','Aujourd’hui')}</button>
+    </div>
+    <div class="daybook-week">
+      <button class="day-arrow prev" aria-label="${t('Settimana precedente','Previous week','Semaine précédente')}" data-day-pick="${moveDate(day,-7)}" ${moveDate(day,-7)<'1900-01-01'?'disabled':''}>${ico('chevron','sm')}</button>
+      ${days.map(date=>{
+        const {food,hasMovement}=daySummary(date);
+        const labels=[food.length?meals:'',hasMovement?movement:''].filter(Boolean).join(', ')||t('Nessuna registrazione','No entries','Aucune entrée');
+        const weekday=dateLabel(date,{weekday:'short'}).replace('.','');
+        return `<button data-day-pick="${date}" class="day-cell" aria-pressed="${date===day}" aria-label="${dateLabel(date,{weekday:'long',day:'numeric',month:'long'})} · ${labels}" ${date<'1900-01-01'?'disabled':''}>
+          <span>${weekday}</span><b>${Number(date.slice(-2))}</b>
+          <span class="day-dots" aria-hidden="true"><i class="${food.length?'has-food':''}"></i><i class="${hasMovement?'has-move':''}"></i></span>
+        </button>`;
+      }).join('')}
+      <button class="day-arrow" aria-label="${t('Settimana successiva','Next week','Semaine suivante')}" data-day-pick="${moveDate(day,7)}" ${end===today?'disabled':''}>${ico('chevron','sm')}</button>
+    </div>
+    <div class="day-key"><span><i class="has-food"></i>${meals}</span><span><i class="has-move"></i>${movement}</span></div>
+    <div class="day-stats">
+      <div><small>${meals}</small><b>${s.food.length?fmt(foodTotals(day).kcal)+' kcal':t('Da compilare','Not logged','À remplir')}</b></div>
+      <div><small>${t('Kcal attive stimate','Est. active kcal','Kcal actives estimées')}</small><b>${s.energy}</b></div>
+    </div>
+    <div class="day-tools">
+      <button type="button" class="btn sm" data-day-tool="move">${ico('plus','sm')}${movement}</button>
+      <button type="button" class="btn sm" data-day-tool="summary">${ico('list','sm')}${t('Riepilogo','Summary','Résumé')}</button>
+    </div>
+  </section>`;
+}
+function pickDiaryDay(day){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>TODAY()||day<'1900-01-01')return;
+  view.nutritionDate=day;logQuery='';
+  render();
+}
+function openDaySummary(day){
+  const t=foodText;
+  view.modal={type:'dayReport'};
+  openModal(t('Riepilogo','Summary','Résumé'),shortDate(day),
+    `<form id="dayReport"><textarea readonly aria-label="${shortDate(day)}"></textarea></form>`,
+    t('Copia tutto','Copy all','Tout copier'),'dayReport');
+  const form=$('dayReport'),area=form.querySelector('textarea');
+  area.value=iphoneDiary(day);
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    try{await copyDiary(area.value,true);showToast(t('Diario copiato','Diary copied','Journal copié'))}
+    catch{area.focus();area.select();showToast(t('Seleziona Copia','Choose Copy','Choisis Copier'))}
+  };
+}
+function openDayMovement(day){
+  const t=foodText,s=daySummary(day);
+  view.modal={type:'daySteps'};
+  openModal(t('Movimento','Movement','Mouvement'),fullDate(day),
+    `<form id="daySteps" class="stack">
+     <label class="field">${t('Passi totali','Total steps','Pas au total')}<input type="number" name="steps" inputmode="numeric" required min="0" step="1" max="200000" value="${s.steps==null?'':num(s.steps)}"></label>
+     <button type="submit" class="btn primary">${t('Salva passi','Save steps','Enregistrer les pas')}</button>
+     <div class="day-tools">
+      <button type="button" class="btn sm" data-day-tool="walk">${ico('plus','sm')}${t('Camminata','Walk','Marche')}</button>
+      <button type="button" class="btn sm" data-day-tool="cardio">${ico('plus','sm')}Cardio</button>
+     </div>
+     ${s.activity.map(a=>`<div class="session-record"><b>${escapeHTML(a.sport)}</b><small>${notesDuration(a.seconds)} · ${fmt(a.km,2)} km${Number.isFinite(a.kcal)?' · ≈ '+fmt(a.kcal)+' kcal':''}</small></div>`).join('')}
+     <button type="button" class="btn" data-action="session-notes" data-day="${day}">${ico('dumbbell','sm')} ${t('Allenamento con pesi','Strength training','Musculation')}</button>
+     <small class="subtle-note">${t('Le kcal attive includono solo le attività con una stima. I passi non vengono sommati di nuovo.','Active kcal include only activities with estimates. Steps are not counted again.','Seules les activités avec estimation sont comptées, sans ajouter les pas une deuxième fois.')}</small>
+    </form>`,t('Salva passi','Save steps','Enregistrer les pas'),'daySteps');
+  const form=$('daySteps');
+  form.closest('.modal').querySelector('.modal-footer').hidden=true;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const old=state.steps;
+    state.steps={...old,[day]:form.elements.steps.valueAsNumber};
+    if(!saveState()){state.steps=old;return}
+    closeModal();render();showToast(t('Passi salvati','Steps saved','Pas enregistrés'));
+  };
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-day-pick],[data-day-tool]');
+  if(!button||button.disabled)return;
+  if(button.dataset.dayPick){pickDiaryDay(button.dataset.dayPick);return}
+  const day=view.nutritionDate;
+  switch(button.dataset.dayTool){
+    case 'move':openDayMovement(day);break;
+    case 'summary':openDaySummary(day);break;
+    case 'walk':closeModal();walk(day);break;
+    case 'cardio':closeModal();openActivity(day);break;
+  }
+});
+
 const palettes={Titanium:'#cad4df',Pistacchio:'#d0ed83',Vaniglia:'#ead89f'};
 function colors(){return `<label class="field">Lingua<select id="language">${['Italiano','English','Français'].map((n,i)=>'<option value="'+i+'" '+(i===Number(state.settings.lang||0)?'selected':'')+'>'+n+'</option>').join('')}</select></label><h3>Colore Fitnex</h3><div class="tones">${Object.entries(palettes).map(([n,c])=>'<button class="btn" aria-pressed="'+((Object.hasOwn(palettes,state.settings.tone)?state.settings.tone:'Titanium')===n)+'" data-tone="'+n+'"><i style="background:'+c+'"></i>'+n+'</button>').join('')}</div>`}
 document.addEventListener('change',e=>{if(e.target.id==='language'){state.settings.lang=Number(e.target.value);saveState();location.reload()}})
-function historyRows(){return state.workouts.slice().reverse().filter(w=>w.date===(logDay||TODAY())&&w.exercise.toLowerCase().includes(logQuery.toLowerCase())).map(w=>workRow(w,true)).join('')||'Nessun esercizio per questa ricerca.'}
-function journal(){return `<section class="span-12 panel panel-pad"><h2>Registro esercizi</h2><label class="field">Giorno<input type="date" id="logDay" value="${logDay||TODAY()}"></label><label class="field">Cerca nel giorno<input id="logQuery" placeholder="Es. squat" value="${escapeHTML(logQuery)}"></label><div id="records" style="max-height:340px;overflow:auto;padding:12px 0">${historyRows()}</div></section>`}
+function historyRows(){return state.workouts.slice().reverse().filter(w=>w.date===view.nutritionDate&&w.exercise.toLowerCase().includes(logQuery.toLowerCase())).map(w=>workRow(w,true)).join('')||'Nessun esercizio per questa ricerca.'}
+function journal(){return `<section class="span-12 panel panel-pad"><h2>Registro esercizi</h2><label class="field">Giorno<input type="date" id="logDay" max="${TODAY()}" min="1900-01-01" value="${view.nutritionDate}"></label><label class="field">Cerca nel giorno<input id="logQuery" placeholder="Es. squat" value="${escapeHTML(logQuery)}"></label><div id="records" style="max-height:340px;overflow:auto;padding:12px 0">${historyRows()}</div></section>`}
 function progress(name){const rows=liftHistory(name);return rows.length?'<b>'+escapeHTML(name)+'</b> · Miglior carico per registrazione<div class="chart-wrap">'+lineChart(rows.slice(-12))+'</div>'+rows.slice(-3).reverse().map(w=>shortDate(w.date)+' · '+escapeHTML(notesSeries(w.sets))).join('<br>'):'Nessuna serie precedente'}
 
 function liftKey(name) {
@@ -154,17 +271,17 @@ function balance(day){
 function prefs(){let st=state.settings;return `<label><input type="checkbox" name="adult" ${st.adult?'checked':''}> Ho almeno 18 anni e voglio le stime per adulti</label><fieldset id="adultFields" ${st.adult?'':'disabled hidden'}><legend>Confronto facoltativo</legend><label class="field">Obiettivo<select name="intent">${['Mantenimento','Deficit','Surplus'].map(n=>'<option '+(st.intent===n?'selected':'')+'>'+n+'</option>').join('')}</select></label><label class="field">Mantenimento giornaliero stimato, attività inclusa (kcal)<input name="maintenance" type="number" min="1" max="10000" value="${Number(st.maintenance)||''}"></label><label class="field">Peso per stimare la camminata (kg)<input name="mass" type="number" step="any" min="1" max="500" value="${Number(st.mass)||''}"></label><small>Inserisci separatamente il tuo riferimento alimentare. La scelta dell’obiettivo non modifica le calorie.</small></fieldset>`}
 function walk(day){
  view.modal={type:'walk'};
- openModal('Camminata',shortDate(day),`<form id="walkForm" class="stack"><label class="field">Dove<select name="place"><option>Fuori</option><option>Tapis roulant</option></select></label><label class="field">Andatura indicativa<select name="pace"><option value="3.5">Lenta</option><option selected value="5">Normale</option><option value="6">Veloce</option></select></label><label class="field">Minuti<input required type="number" name="mins" min="1" max="1440" value="30"></label><label class="field">Velocità modificabile (km/h)<input required type="number" step="any" min=".1" max="10" name="speed" value="5"></label><label class="field">Pendenza (%)<input type="number" name="grade" step="any" min="-30" max="40" value="0"></label><output></output><small>Stima in piano basata sul Compendium 2024 per adulti. Il consumo varia con terreno e persona. La distanza deriva dalla velocità indicata.</small></form>`,'Salva camminata','walkForm');
+ openModal('Camminata',shortDate(day),`<form id="walkForm" class="stack"><label class="field">Dove<select name="place"><option>Fuori</option><option>Tapis roulant</option></select></label><label class="field">Andatura indicativa<select name="pace"><option value="3.5">Lenta</option><option selected value="5">Normale</option><option value="6">Veloce</option></select></label><label class="field">Minuti<input required type="number" name="mins" min="1" max="1440" value="30"></label><label class="field">Velocità modificabile (km/h)<input required type="number" step="any" min=".1" max="10" name="speed" value="5"></label><label class="field">Pendenza (%)<input type="number" name="grade" step="any" min="-30" max="40" value="0"></label><label class="field">${foodText('Kcal attive da dispositivo (facoltative)','Active kcal from device (optional)','Kcal actives de la montre (facultatif)')}<input type="number" name="active" inputmode="decimal" min="0.1" step="any" max="20000"></label><output></output><small>Stima in piano basata sul Compendium 2024 per adulti. Il consumo varia con terreno e persona. La distanza deriva dalla velocità indicata.</small></form>`,'Salva camminata','walkForm');
  const f=$('walkForm'),a=f.elements;
  function calc(){const v=+a.speed.value,t=+a.mins.value,km=v*t/60,met=v>=3.2&&v<4?2.8:v>=4&&v<4.5?3.5:v>=4.5&&v<5.6?3.8:v>=5.6&&v<=6.3?4.8:null;
- const kcal=state.settings.adult&&state.settings.mass&&met&&!Number(a.grade.value)?Math.round((met-1)*state.settings.mass*t/60):null;
+ const kcal=a.active.value?a.active.valueAsNumber:state.settings.adult&&state.settings.mass&&met&&!Number(a.grade.value)?Math.round((met-1)*state.settings.mass*t/60):null;
  f.querySelector('output').textContent=fmt(km,2)+' km · '+cardioRate('Camminata',km,t*60)+(kcal!==null?' · circa '+kcal+' kcal attive':state.settings.adult?' · kcal non disponibili per questi dati':'');
  return {id:sid(),sport:'Camminata',date:day,km,seconds:t*60,place:a.place.value,grade:+a.grade.value,kcal}}
  f.oninput=e=>{if(e.target===a.pace)a.speed.value=a.pace.value;calc()};calc();
  f.onsubmit=e=>{e.preventDefault();state.activities.push(calc());if(!saveState()){state.activities.pop();return}closeModal();render();showToast('Camminata salvata')}}
 document.addEventListener('input',e=>{const x=e.target;
  if(x.name==='adult')$('adultFields').disabled=$('adultFields').hidden=!x.checked;
- if(x.id==='logDay'||x.id==='logQuery'){logDay=$('logDay').value;logQuery=$('logQuery').value;$('records').innerHTML=historyRows()}
+ if(x.id==='logQuery'){logQuery=x.value;$('records').innerHTML=historyRows()}
  if(x.closest('#workoutForm')&&x.name==='exercise')$('liftPreview').innerHTML=progress(x.value);
  if(x.id==='findLift'){
    $('matches').innerHTML=liftMatches(x.value);
@@ -180,12 +297,13 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id==='stepsForm'){
    e.preventDefault();
    const previous = state.steps;
    state.steps = {...previous,[f.dataset.day]:Number(f.elements.steps.value)};
-   if (saveState()) showToast('Passi salvati');
+   if (saveState()) {render();showToast('Passi salvati')}
    else state.steps = previous;
  }
  if(f.id==='settingsForm'){const a=f.elements;Object.assign(state.settings,{adult:a.adult.checked,intent:a.intent.value,maintenance:+a.maintenance.value,mass:+a.mass.value})}},true);
 
 function diaryDates(period) {
+  if(/^\d{4}-\d\d-\d\d$/.test(period))return [period];
   const days = pastDates(7);
   if (period === 'yesterday') return days.slice(-2, -1);
   if (period === 'seven') return days;
@@ -340,7 +458,7 @@ function iphoneDiary(period) {
     if (lifts.length||strength) lines.push('','Allenamento');
     if(strength)lines.push(strengthLine(strength));
     lifts.forEach((lift,index)=>{
-      lines.push('',(index+1)+'. '+lift.exercise,notesSeries(lift.sets));
+      lines.push('',(index+1)+'. '+lift.exercise+(lift.loadMode==='pair'?' · 2 manubri, kg totali':''),notesSeries(lift.sets));
       if (lift.note) lines.push(lift.note);
     });
     if (cardio.length || steps != null) lines.push('','Movimento');
