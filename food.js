@@ -21,6 +21,7 @@ function foodMatches(q) {
     const key=foodKey(f.name), words=(key+' '+foodKey(f.alias||'')).split(' ');
     const identity=key+'|'+foodUnit(f)+'|'+foodFields.map(([k])=>f[k]).join('|');
     if(f.usav&&(!terms.length||terms[0].length<2))return;
+    if(f.fdc===174618&&(!terms.some(w=>['salsiccia','sausage','saucisse'].includes(w))||!terms.some(w=>['manzo','beef','boeuf'].includes(w))))return;
     if(seen.has(identity) || !terms.every(t=>words.some(w=>w.startsWith(t))))return;
     seen.add(identity);
     const rank=key===foodKey(q)?0:key.startsWith(terms[0])?1:2;
@@ -28,6 +29,9 @@ function foodMatches(q) {
   });
   const sorted=matches.sort((a,b)=>a.rank-b.rank);
   const primary=sorted.filter(x=>!x.f.usav);
+  if(terms.includes('manzo')&&!terms.includes('salsiccia')){
+    return primary.concat(sorted.filter(x=>x.f.usav).slice(0,16));
+  }
   if(primary.length)return primary;
   const generic=sorted.filter(x=>x.f.usav);
   const exact=generic.filter(x=>foodKey(x.f.name)===foodKey(q));
@@ -181,6 +185,7 @@ function openFoodModal(existingId=null,preset='',preferPhoto=false,mode='catalog
     info.textContent=manual ? t('Usa i valori per 100 g o 100 ml indicati sulla confezione.','Use the values for 100 g or 100 ml on the label.','Utilise les valeurs pour 100 g ou 100 ml de l’étiquette.') :
       isScan&&missing?t('Dati incompleti. Verifica e completa i campi con l’etichetta.','Incomplete data. Fill missing fields from the label.','Données incomplètes. Complète les champs avec l’étiquette.') :
       isScan?t('Controlla porzione e valori con l’etichetta.','Check the portion and values against the label.','Vérifie la portion et les valeurs sur l’étiquette.') :
+      f.fdc===174618?beefEstimateLabel():
       f.usav||origin==='catalog'&&FOOD_LIBRARY.includes(f)?t('Valori medi. Registra a parte olio e condimenti.','Average values. Log oil and dressings separately.','Valeurs moyennes. Note l’huile et les sauces séparément.') : t('Valori salvati sul dispositivo.','Saved on this device.','Valeurs enregistrées sur l’appareil.');
     if(f.source==='off') info.insertAdjacentHTML('beforeend',` <a href="https://world.openfoodfacts.org/product/${encodeURIComponent(f.barcode)}" target="_blank" rel="noopener noreferrer">Open Food Facts · ODbL</a>`);
     if(f.fdc)info.insertAdjacentHTML('beforeend',` <a href="https://fdc.nal.usda.gov/food-details/${Number(f.fdc)}/nutrients" target="_blank" rel="noopener noreferrer">USDA</a>`);

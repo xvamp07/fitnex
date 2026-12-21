@@ -21,6 +21,7 @@ function oliveSpoons(text){
 
 // Rebuild editable text from the current diary, including manual foods and later corrections.
 function mealNoteLine(grams,unit,name){
+  if(grams==null)return name.replace(/[\r\n]+/g,' ');
   return String(grams).replace('.',',')+' '+unit+' '+name.replace(/[\r\n]+/g,' ');
 }
 function readMealChanges(text,meal,existing){
@@ -28,6 +29,12 @@ function readMealChanges(text,meal,existing){
   for(const raw of text.split(/\r?\n/)){
     const line=raw.trim();
     if(!line)continue;
+    const draft=[...available].find(f=>f.needsWeight&&f.name===line);
+    if(draft){
+      available.delete(draft);
+      rows.push({source:draft,known:draft.choice,query:draft.name,original:draft.original||line,meal,value:'',unit:foodUnit(draft)});
+      continue;
+    }
     const simple=line.match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\s+(?:di\s+)?(.+)$/i);
     if(simple){
       const grams=Number(simple[1].replace(',','.')),unit=simple[2].toLowerCase();
@@ -36,7 +43,7 @@ function readMealChanges(text,meal,existing){
       const food=source||matches[0];
       if(food){
         available.delete(source);
-        rows.push({source,known:food.pending?null:food,query:food.name,original:line,meal,value:grams,unit});
+        rows.push({source,known:food.pending?food.choice:food,query:food.name,original:line,meal,value:grams,unit});
         continue;
       }
     }
@@ -95,6 +102,9 @@ function parseFoodNote(text, defaultMeal) {
     for(let part of parts){
       if(!part.trim())continue;
       const original=part.trim();
+      // Keep the original line visible, but repair a missing space or a stray v in "43gvdi".
+      part=part.replace(/(\d)\s*(grammi|grams?|kg|gr|g|ml)\s*v?di(?=\s|uov[ao]\b)/gi,'$1 $2 di ')
+        .replace(/(\d)(kg|gr|g|ml)(?=uov[oa]\b|riso\b|carne\b|salsicc(?:ia|e)\b|cipoll[ae]\b|pollo\b|pomodor[oi]\b|pasta\b)/gi,'$1 $2 ');
       const additions=[];
       part=part.replace(signed,(_,sign,number,unit)=>{
         additions.push({sign:sign==='+'?1:-1,n:Number(number),unit:unit.toLowerCase()});
@@ -219,12 +229,17 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
   };
   let rows=[],timer,parsed='',dateInText='',saving=false,savedCount=0,dirty=false;
   view.modal.close=()=>{clearTimeout(timer);rows.forEach(r=>r.web.cancel())};
-  const signature=f=>JSON.stringify([f.date,f.meal,foodKey(f.name),Number(f.grams),foodUnit(f)]);
+  const signature=f=>JSON.stringify([f.date,f.meal,isBeefSausage(f.name)?'salsiccia manzo cotta':foodKey(f.name),Number(f.grams),foodUnit(f)]);
   function record(r){
     const f=r.food,amount=Number(r.value);
+    if(day.value&&MEALS.includes(r.meal)&&r.value===''&&(f?.name||r.query.trim())){
+      const choice=nutritionComplete(f)?{name:f.name,unit:foodUnit(f),fdc:f.fdc,usav:f.usav,...foodMeta(f),kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat}:null;
+      return {pending:true,needsWeight:true,review:true,grams:null,meal:r.meal,date:day.value,
+        name:f?.name||r.query.trim(),unit:r.unit,original:r.original,choice};
+    }
     if(!f&&day.value&&canQueue(r))return queuedRecord(r,day.value);
     if(!nutritionComplete(f)||!day.value||!(amount>=.1&&amount<=20000)||!MEALS.includes(r.meal)||r.unit!==foodUnit(f))return null;
-    if(r.source&&f===r.stored)return {...r.source,grams:amount,meal:r.meal};
+    if(r.source&&!r.source.pending&&f===r.stored)return {...r.source,grams:amount,meal:r.meal};
     return {name:f.name,...foodMeta(f),grams:amount,meal:r.meal,date:day.value,kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat,photo:null};
   }
   function check(){
@@ -242,13 +257,14 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       r.card.classList.toggle('incomplete',(!f||!!f.pending) && r.check.checked);
       const result=r.card.querySelector('.note-result');
       result.textContent=duplicate?t('Possibile doppione','Possible duplicate','Doublon possible'):
+        f?.needsWeight?t('Bozza · aggiungi il peso ora o più tardi','Draft · add weight now or later','Brouillon · ajoute le poids maintenant ou plus tard'):
         f?.pending?t('Quantità salvabile · valori in attesa','Save portion · values pending','Quantité à enregistrer · valeurs en attente'):
         !r.food?t('Scegli un alimento','Choose a food','Choisis un aliment'):
         r.unit!==foodUnit(r.food)?t('Controlla l’unità','Check the unit','Vérifie l’unité'):
         !f?t('Inserisci la quantità','Enter the amount','Indique la quantité'):
         `${fmt(f.grams*f.kcal/100)} kcal · P ${fmt(f.grams*f.protein/100,1)} g · C ${fmt(f.grams*f.carbs/100,1)} g · ${t('G','F','L')} ${fmt(f.grams*f.fat/100,1)} g`;
       const estimate=r.card.querySelector('.note-estimate');
-      estimate.textContent=r.food?.usav?'USAV · Banca dati svizzera dei valori nutritivi 7.1':r.food?.fdc===171054?t('Stima per pollo arrosto senza pelle. Tocca per scegliere il petto.','Estimate for skinless roast chicken. Tap to select breast.','Estimation pour du poulet rôti sans peau. Touche pour choisir le blanc.'):
+      estimate.textContent=r.food?.fdc===174618?beefEstimateLabel():r.food?.usav?'USAV · Banca dati svizzera dei valori nutritivi 7.1':r.food?.fdc===171054?t('Stima per pollo arrosto senza pelle. Tocca per scegliere il petto.','Estimate for skinless roast chicken. Tap to select breast.','Estimation pour du poulet rôti sans peau. Touche pour choisir le blanc.'):
         r.food?.fdc===170050?t('Stima per pomodoro cotto semplice. Registra a parte olio e altri ingredienti.','Plain cooked tomato estimate. Log oil and other ingredients separately.','Estimation pour la tomate cuite nature. Ajoute séparément l’huile et les autres ingrédients.'):'';
       if(!r.check.checked)continue;
       if(!f){pending.push(r);continue}
@@ -263,8 +279,9 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     const totals=count>queued?`${fmt(kcal)} kcal · P ${fmt(p,1)} g · C ${fmt(c,1)} g · ${t('G','F','L')} ${fmt(fat,1)} g`:'';
     const partial=count>0&&invalid>0;
     $('noteTotal').textContent=partial?t(`Parziale · ${invalid} da completare`,`Partial · ${invalid} to complete`,`Partiel · ${invalid} à compléter`)+'\n'+totals:totals;
-    const first=pending[0];
-    $('reviewMissing').hidden=!partial;
+    const drafts=ready.filter(f=>f.needsWeight).length;
+    const first=pending[0]||rows.find(r=>r.check.checked&&r.value===''&&r.query);
+    $('reviewMissing').hidden=!first;
     const missingAction=first?.food?.fdc===171413&&!first.value?t('Scegli la quantità','Choose amount','Choisir la quantité'):t('Completa','Review','Compléter');
     if(first){
       $('reviewMissing').textContent=missingAction+' · '+(first.food?.name||first.query||first.original);
@@ -295,6 +312,18 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       if(!invalid&&!editing)submit.textContent=t('Salva nel diario','Save to diary','Enregistrer')+' · '+count;
       if(invalid)$('noteStatus').textContent=t('Controlla le quantità mancanti.','Check missing amounts.','Vérifie les quantités manquantes.')+' '+searchNotice();
     }
+    const skipped=rows.filter(r=>!r.check.checked).length;
+    if(drafts){
+      $('noteTotal').textContent=[
+        t('Con valori','Calculated','Calculés')+' · '+(count-queued),
+        t('Senza peso','Missing weight','Sans poids')+' · '+drafts,
+        queued>drafts?t('In attesa','Pending','En attente')+' · '+(queued-drafts):'',
+        totals?t('Parziale','Partial','Partiel')+' · '+totals:''
+      ].filter(Boolean).join('\n');
+      $('noteStatus').textContent=t('Le righe senza peso restano nel pasto come bozze, escluse dai totali.','Rows without weight stay in the meal as drafts, outside totals.','Les lignes sans poids restent en brouillon, hors totaux.')+(queued>drafts?' '+searchNotice():'');
+    }
+    if(skipped&&count)$('noteStatus').textContent+=' '+t('Righe escluse o già presenti','Skipped or duplicate rows','Lignes ignorées ou déjà enregistrées')+' · '+skipped+'.';
+    if(count&&queued&&!invalid&&!editing)submit.textContent=t('Salva','Save','Enregistrer')+' '+count+' '+t(count===1?'voce':'voci',count===1?'item':'items',count===1?'entrée':'entrées');
     return {ready,pending};
   }
   function variants(r) {
@@ -312,8 +341,8 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       r.card.querySelector('[type=search]').value=r.query;
       variants(r);check();
     };
-    r.card.querySelector('.note-brand').hidden=!!r.food&&FOOD_LIBRARY.includes(r.food);
-    r.card.querySelector('.note-manual').hidden=!!r.food;
+    r.card.querySelector('.note-brand').hidden=!!r.food&&r.food.fdc!==174618&&FOOD_LIBRARY.includes(r.food);
+    r.card.querySelector('.note-manual').hidden=!!r.food&&r.food.fdc!==174618;
     const groups=new Set(r.options.filter(f=>f.group).map(f=>f.group));
     const common=groups.size===1?r.options.filter(f=>f.group).sort(prepOrder):[];
     const group=r.food?prepOptions(r.food):common;
@@ -388,7 +417,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       review.setAttribute('aria-expanded',String(open));
       card.querySelector('.note-edit').hidden=!open;
     }
-    showEditor(!r.food||!record(r)||!!r.source?.pending);
+    showEditor(!r.food||!r.value||!record(r)||!!r.source?.pending);
     review.onclick=()=>showEditor(review.getAttribute('aria-expanded')!=='true');
     r.check=card.querySelector('[type=checkbox]');
     r.check.onchange=()=>{r.manualCheck=true;check()};
@@ -584,7 +613,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     }
     closeModal();render();
     const awaiting=selected.filter(f=>f.pending).length;
-    if(awaiting)showToast(t('Salvato · valori in attesa','Saved · values pending','Enregistré · valeurs en attente')+' · '+awaiting);
+    if(awaiting)showToast(t('Salvate','Saved','Enregistrées')+' · '+selected.length+' · '+t('Da completare','To review','À compléter')+' · '+awaiting);
     else showToast((editing?t('Pasto aggiornato','Meal updated','Repas modifié'):t('Alimenti salvati','Foods saved','Aliments enregistrés'))+' · '+selected.length);
   };
   if(prefill)input.value=prefill;

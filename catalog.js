@@ -26,7 +26,9 @@ function setupFoodLibrary() {
   aliases('Patate (bollite)','patata potatoes');
   aliases('Yogurt greco 0% naturale','greek yoghurt yaourt grec');
   aliases('Olio d’oliva','olio oliva olio di oliva olio extravergine evo olive oil',171413);
+  aliases('Uovo sodo','uova uovo sodo soda sodi sode bollito bollita bolliti bollite');
   const extra=[
+    ['Salsiccia di manzo (cotta)',332,18.21,.35,27.98,174618,'salsicce salsiccia beef sausage saucisse boeuf cotto'],
     ['Pollo cotto (senza pelle)',190,28.93,0,7.41,171054,'chicken poulet carne arrosto cotto cooked cuit'],
     ['Salsa di pomodoro (senza olio)',18,.95,4.01,.11,170050,'salsa sugo passata pomodoro pomodori fresco fresca semplice cotto cotta casa fatta fatto casalinga tomato sauce cooked tomate maison'],
     ['Cachi',70,.58,18.59,.19,169941,'caco caki kaki khaki persimmon'],
@@ -80,8 +82,22 @@ function prepButtons(items,current) {
   if(items.length<2)return '';
   return `<div class="prep-options">${items.map((f,i)=>`<button type="button" data-prep="${i}" aria-pressed="${f.name===current?.name}">${prepLabel(f.fdc===2706092?'nuggets':f.stage)}</button>`).join('')}</div>`;
 }
+// Keep preparation and meat type separate. "Carne" alone is not a match for chicken.
+function normalizeMeat(text){
+  return foodKey(text)
+    .replace(/\b(?:mucca|mucche|vacca|bovin[oaie]|manz[oi])\b/g,'manzo')
+    .replace(/\bsalsicc(?:ia|ie|e)\b/g,'salsiccia')
+    .replace(/\bcarne (?:di |del |della |delle |da )?(?=manzo\b)/g,'')
+    .replace(/\bsalsiccia (?:di |del |della )?(?=manzo\b)/g,'salsiccia ');
+}
+function isBeefSausage(query){
+  return /^(?:salsiccia (?:di )?manzo|beef sausage|saucisse (?:de |au )?boeuf)(?: (?:cott[aoie]|cooked|cuite))?$/.test(normalizeMeat(query));
+}
+function beefEstimateLabel(){
+  return foodText('Stima USDA per salsiccia di manzo pesata cotta. Per un peso a crudo usa i valori della confezione.','USDA estimate for cooked beef sausage. Use the label for raw weight.','Estimation USDA pour la saucisse de bœuf pesée cuite. Pour le poids cru, utilise l’étiquette.');
+}
 function searchTerms(query) {
-  let key=foodKey(query);
+  let key=normalizeMeat(query);
   // Descriptions from a kitchen note can contain category words and preparation context.
   // Keep ingredients, brands and distinguishing words such as crudo/cotto.
   if(/\b(cachi|caco|caki|kaki|khaki|persimmon|banana|mela|pera|kiwi|arancia|fragole|mango|uva|pesca)\b/.test(key)){
@@ -101,10 +117,12 @@ function searchTerms(query) {
 }
 // A partial match is a suggestion only. Never calculate macros until the user selects it.
 function localFoodSuggestions(query){
-  const terms=[...new Set(searchTerms(query).filter(w=>w.length>2&&!['cotto','crudo','secco','fresca','fresco','casa','fatto','fatta','senza','frutta'].includes(w)))];
+  const terms=[...new Set(searchTerms(query).filter(w=>w.length>2&&!['cotto','crudo','secco','fresca','fresco','casa','fatto','fatta','senza','frutta','carne'].includes(w)))];
   if(!terms.length)return [];
   return FOOD_LIBRARY.map(f=>{
     const words=foodKey(f.name+' '+(f.alias||'')).split(' ');
+    if(terms.includes('salsiccia')&&(!words.includes('salsiccia')||(!terms.includes('manzo')&&!terms.every(w=>w==='salsiccia'))||searchTerms(query).includes('crudo')))return {f,score:0};
+    if(!terms.includes('salsiccia')&&words.includes('salsiccia'))return {f,score:0};
     const score=terms.filter(w=>words.includes(w)).length;
     return {f,score};
   }).filter(x=>x.score>0&&nutritionComplete(x.f)).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.f);
@@ -116,7 +134,7 @@ function nutritionComplete(f){
 // Shared by on-demand product search and confirmed, saved diary entries.
 const onlineFoods=new Map();
 async function findOnlineFoods(query, signal) {
-  const q=foodKey(query).slice(0,80).trim();
+  const q=normalizeMeat(query).slice(0,80).trim();
   if(q.length<2)return [];
   if(onlineFoods.has(q))return onlineFoods.get(q);
   const api=new URL('https://search.openfoodfacts.org/search');
@@ -149,7 +167,7 @@ function productSearch() {
     const ctrl=pending=new AbortController();
     const timeout=setTimeout(()=>ctrl.abort(),12000);
     const t=foodText;
-    if(!navigator.onLine && !onlineFoods.has(foodKey(q))){
+    if(!navigator.onLine && !onlineFoods.has(normalizeMeat(q).slice(0,80).trim())){
       clearTimeout(timeout);
       status.textContent=t('Sei offline. Puoi usare gli alimenti del catalogo e quelli salvati.','Offline. The catalog and saved foods are available.','Hors ligne. Le catalogue et tes aliments enregistrés restent disponibles.');
       return;

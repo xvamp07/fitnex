@@ -339,7 +339,7 @@ function diaryReport(period) {
       {weekday:'long', day:'numeric', month:'long', year:'numeric'});
     lines.push('', label.toUpperCase());
     const awaiting=waitingFoods(date);
-    if(awaiting.length)lines.push('Totali parziali · valori in attesa',...awaiting.map(f=>f.meal+' · '+fmt(f.grams,2)+' '+foodUnit(f)+' '+f.name));
+    if(awaiting.length)lines.push('Totali parziali · valori in attesa',...awaiting.map(f=>f.meal+' · '+(f.needsWeight?f.name+' · peso da inserire':fmt(f.grams,2)+' '+foodUnit(f)+' '+f.name)));
     if (!awaiting.length && !foods.length && !lifts.length && !strength && !activities.length && stepCount == null) {
       lines.push('Nessuna registrazione');
       continue;
@@ -453,6 +453,7 @@ function iphoneDiary(period) {
       if (!entries.length) continue;
       lines.push('',meal === 'Spuntini' ? 'Snack' : meal || 'Pasto');
       for (const food of entries) {
+        if(food.needsWeight){lines.push(food.name+' · peso da inserire');continue}
         lines.push(fmt(food.grams,1)+' '+foodUnit(food)+' di '+food.name+(food.pending?' · valori in attesa':''));
         if (food.note) lines.push(food.note);
       }
