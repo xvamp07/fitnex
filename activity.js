@@ -2,8 +2,8 @@
 const cardioSports = ['Corsa', 'Camminata', 'Bici'];
 function cleanActivities(value) {
   return safeArr(value).filter(a => a && typeof a.id === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(a.date) && cardioSports.includes(a.sport) &&
-    Number.isFinite(a.km) && a.km > 0 && a.km <= 5000 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(a.date) && (cardioSports.includes(a.sport)||a.sport==='In piedi') &&
+    ((Number.isFinite(a.km) && a.km > 0 && a.km <= 5000) || (a.km===null&&['Camminata','In piedi'].includes(a.sport))) &&
     Number.isSafeInteger(a.seconds) && a.seconds > 0 && a.seconds < 360000);
 }
 const cardioNumber = n => n.toLocaleString('it-IT', {maximumFractionDigits: 2});
@@ -29,7 +29,7 @@ function activitySummary() {
   const rows = cardioSports.map(sport => {
     const group = logs.filter(a => a.sport === sport);
     const km = total(group, 'km'), seconds = total(group, 'seconds');
-    return group.length ? `<div class="fx-run-row"><strong>${sport}</strong><span>${cardioNumber(km)} km · ${cardioRate(sport, km, seconds)}</span></div>` : '';
+    return group.length ? `<div class="fx-run-row"><strong>${sport}</strong><span>${group.every(a=>a.km>0)?cardioNumber(km)+' km · '+cardioRate(sport,km,seconds):cardioClock(seconds,true)}</span></div>` : '';
   }).join('');
   return `<section class="span-12 panel panel-pad fx-run">
     ${sectionHead('Cardio', 'Ultimi 7 giorni', '<button class="btn sm" data-activity="open">Registra</button>')}
@@ -40,8 +40,8 @@ function activitySummary() {
 function activityPanel() {
   const logs = cleanActivities(state.activities).slice().reverse().sort((a,b) => b.date.localeCompare(a.date));
   const timer = state.activityTimer;
-  const row = a => `<div class="fx-run-row"><div><strong>${a.sport}${a.place?" · "+escapeHTML(a.place):""} · ${cardioNumber(a.km)} km</strong>
-    <small>${shortDate(a.date)} ${a.place?" · "+Number(a.grade)+"%":""} ${Number.isFinite(a.kcal)?" · ≈ "+a.kcal+" kcal attive":""} · ${cardioClock(a.seconds)} · ${cardioRate(a.sport,a.km,a.seconds)}</small></div>
+  const row = a => `<div class="fx-run-row"><div><strong>${a.sport}${activityDetails(a)?" · "+escapeHTML(activityDetails(a)):""}</strong>
+    <small>${shortDate(a.date)} ${Number.isFinite(a.kcal)?" · ≈ "+a.kcal+" kcal attive":""} · ${cardioClock(a.seconds)}${a.km?" · "+cardioRate(a.sport,a.km,a.seconds):""}</small></div>
     <button class="tiny-btn danger" aria-label="Elimina ${a.sport} del ${shortDate(a.date)}" data-activity="delete" data-id="${escapeHTML(a.id)}">${ico('trash')}</button></div>`;
   return `<section class="span-12 panel panel-pad fx-run">
     ${sectionHead('Cardio', timer ? (timer.start ? 'Cronometro attivo' : 'Attività in pausa') : 'Corsa, camminata e bici',

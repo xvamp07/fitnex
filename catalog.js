@@ -27,7 +27,18 @@ function setupFoodLibrary() {
   aliases('Yogurt greco 0% naturale','greek yoghurt yaourt grec');
   aliases('Olio d’oliva','olio oliva olio di oliva olio extravergine evo olive oil',171413);
   aliases('Uovo sodo','uova uovo sodo soda sodi sode bollito bollita bolliti bollite');
+  aliases('Uovo intero (senza guscio)','uova crudo cruda');
+  aliases('Pomodoro','fresco crudo pomodori');
   const extra=[
+    // Ethiopian Food Composition Table 2025, 070144 (boiled, drained).
+    ['Trippa di pecora (cotta)',146,23.6,.2,5.7,null,'pancia ovina cotto bollita'],
+    // USDA SR Legacy 170110 and 170428 share these macronutrients.
+    ['Peperoni rossi e verdi (bolliti)',28,.92,6.7,.2,170428,'peperone verde rosso cotti'],
+    ['Uova strapazzate (senza grassi aggiunti)',143,12.36,.96,9.93,2707205,'uovo strapazzato strapazzati scrambled eggs'],
+    ['Ali di pollo (arrosto senza pelle)',203,30.46,0,8.13,172392,'cotte cotto ala'],
+    ['Patate dolci (bollite)',76,1.37,17.72,.14,168484,'patata dolce cotte'],
+    // ANSES Ciqual 2025, 30155. Generic cooked beef and mutton recipe.
+    ['Merguez (cotta)',283,19.8,1.8,21.8,null,'salsiccia macellaio cotto'],
     ['Salsiccia di manzo (cotta)',332,18.21,.35,27.98,174618,'salsicce salsiccia beef sausage saucisse boeuf cotto'],
     ['Pollo cotto (senza pelle)',190,28.93,0,7.41,171054,'chicken poulet carne arrosto cotto cooked cuit'],
     ['Salsa di pomodoro (senza olio)',18,.95,4.01,.11,170050,'salsa sugo passata pomodoro pomodori fresco fresca semplice cotto cotta casa fatta fatto casalinga tomato sauce cooked tomate maison'],
@@ -97,7 +108,10 @@ function beefEstimateLabel(){
   return foodText('Stima USDA per salsiccia di manzo pesata cotta. Per un peso a crudo usa i valori della confezione.','USDA estimate for cooked beef sausage. Use the label for raw weight.','Estimation USDA pour la saucisse de bœuf pesée cuite. Pour le poids cru, utilise l’étiquette.');
 }
 function searchTerms(query) {
-  let key=normalizeMeat(query);
+  let key=normalizeMeat(String(query).replace(/\bmuccaciao\b/gi,'mucca'));
+  key=key.replace(/\bpres[oaie] (?:dal macellaio|dalla (?:nostra )?stalla)\b/g,' ')
+    .replace(/\bcarne macinat[oa] (?:di |della )?manzo\b/g,'manzo macinato')
+    .replace(/\bpomodoro pomodoro\b/g,'pomodoro').trim();
   // Descriptions from a kitchen note can contain category words and preparation context.
   // Keep ingredients, brands and distinguishing words such as crudo/cotto.
   if(/\b(cachi|caco|caki|kaki|khaki|persimmon|banana|mela|pera|kiwi|arancia|fragole|mango|uva|pesca)\b/.test(key)){

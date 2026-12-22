@@ -9,7 +9,7 @@ function validateQueue(items){
   return safeArr(items).filter(f=>f?.pending===true&&typeof f.id==='string'&&typeof f.name==='string'&&f.name.trim()&&
     /^\d{4}-\d\d-\d\d$/.test(f.date)&&MEALS.includes(f.meal)&&['g','ml'].includes(f.unit)&&(f.needsWeight===true&&f.grams===null||Number.isFinite(f.grams)&&f.grams>0&&f.grams<=20000))
     .map(f=>({id:f.id,name:f.name.slice(0,100),date:f.date,meal:f.meal,unit:f.unit,grams:f.grams,pending:true,review:!!f.review||f.grams==null,
-      needsWeight:f.grams==null,original:String(f.original||'').slice(0,500),
+      note:String(f.note||'').slice(0,500),importKey:f.importKey,needsWeight:f.grams==null,original:String(f.original||'').slice(0,500),
       choice:f.grams==null&&typeof f.choice?.name==='string'&&nutritionComplete(f.choice)?f.choice:null}));
 }
 function needsOnlineFood(f){
@@ -76,7 +76,7 @@ function applyFoodLookup(item,results){
     const {id,date,meal,grams}=item;
     const {name,kcal,protein,carbs,fat}=match;
     const product={name,kcal,protein,carbs,fat,...foodMeta(match)};
-    state.foods=[...state.foods,{...product,id,date,meal,grams,photo:null}];
+    state.foods=[...state.foods,{...product,id,date,meal,grams,photo:null,note:item.note,importKey:item.importKey}];
     state.queuedFoods=state.queuedFoods.filter(f=>f!==item);
     if(!state.customFoods.some(c=>c.barcode===match.barcode))state.customFoods=[...state.customFoods,product];
   }else{

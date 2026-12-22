@@ -57,13 +57,19 @@ function readMealChanges(text,meal,existing){
 
 // Single-day, local parser for a pasted food note. Unsupported foods remain visible for review.
 function parseFoodNote(text, defaultMeal) {
-  const rows=[], calendar=new Set();
+  const rows=[],calendar=new Set(),weekdays=new Set();
   const months='gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' ');
-  let meal=defaultMeal,skip=false;
-  const meals=/^(?:(?:per|a|pour|for)\s+)?(colazione|breakfast|petit[- ]déjeuner|pranzo|lunch|déjeuner|snacks?|spuntin[oi]|merenda|goûter|collation|cena|dinner|dîner)\b\s*[:·–,-]?\s*/i;
+  let meal=defaultMeal,skip=false,period='';
+  const meals=/^(?:(?:per|a|pour|for)\s+)?(colazione|breakfast|petit[- ]déjeuner|pranzo|lunch|déjeuner|snacks?|spuntin[oi]|merenda|(?:pre|post)[ -]?workout|goûter|collation|cena|dinner|dîner)\b\s*[:·–,-]?\s*/i;
   const amount=/(\d+(?:[.,]\d+)?)\s*(grammi|grammes?|grams?|kg|gr|g|millilitri|ml|cl|litri|l)(?![a-z])/i;
   // A signed amount with no food name changes the previous quantity on that line.
   const signed=/\s*([+−-])\s*(\d+(?:\.\d+)?)\s*(kg|grammi|gr|g|ml|cl|l)(?=\s*(?:$|[+−,;•-]))/gi;
+  // A measured weight on the line after a spoon description supersedes the spoon.
+  text=text.replace(/^([^\n]*cucchi[^\n]*)\r?\n\s*(?:e )?ho misurato e (?:equivale a|sono)\s*(\d+(?:[.,]\d+)?)\s*g\s*$/gim,
+    (all,desc,g)=>/\bmiele\b/i.test(desc)&&!/\d\s*g\b/i.test(desc)?g+' g miele':all);
+  // Attach a multiline nutrition table to its food and ignore the second serving column.
+  text=text.replace(/\r?\n\s*per\s+100\s*(g|ml)\s*:\s*((?:[*•\s]*(?:calorie|proteine|carboidrati|zuccheri|grassi(?: saturi)?|fibre|sale)\s*:\s*[\d.,]+\s*(?:kcal|g)\b)+)(?:\s*per\s+1\s+misurino\s*\([^)]+\)\s*:\s*(?:[*•\s]*(?:calorie|proteine|carboidrati|zuccheri|grassi(?: saturi)?|fibre|sale)\s*:\s*[\d.,]+\s*(?:kcal|g)\b)+)?/gi,
+    (_,unit,column)=>' per 100 '+unit+' '+column.replace(/[*•\s]+/g,' '));
   for(let raw of text.replace(/\r?\n\s*(?=[+−-]\s*\d+(?:[.,]\d+)?\s*(?:g|gr|ml)\s*(?:$|\r?\n))/gi,' ').split(/\r?\n/)){
     let line=raw.trim().replace(/^[#•*–\-\s]+/,'').replace(/^\d+[.)]\s+/,'').trim();
     if(!line)continue;
@@ -82,11 +88,12 @@ function parseFoodNote(text, defaultMeal) {
       skip=false;
       if(!line)continue;
     }
-    if(/^(lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)\s*:?$/i.test(line)){skip=false;continue}
+    if(/^(lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)\s*:?$/i.test(line)){weekdays.add(foodKey(line));skip=false;continue}
     if(/^(allenamento|movimento|riepilogo|workout|summary|entraînement|sport|totale alimenti)/i.test(line)){skip=true;continue}
     const header=line.match(meals);
     if(header) {
       const key=foodKey(header[1]);
+      period=key.replace(/ /g,'')==='preworkout'?'Pre workout':key.replace(/ /g,'')==='postworkout'?'Post workout':'';
       meal=/^(colazione|breakfast|petit)/.test(key)?'Colazione':
         /^(pranzo|lunch|dejeuner)/.test(key)?'Pranzo':
         /^(cena|dinner|diner)/.test(key)?'Cena':'Spuntini';
@@ -94,14 +101,24 @@ function parseFoodNote(text, defaultMeal) {
       line=line.slice(header[0].length).trim();
       if(!line || /^(?:· *)?[\d.,]+ *kcal$/i.test(line))continue;
     }
+    if(/^(?:(?:upper|lower)(?: body)? [ab]$|(?:sono stato|per .{1,35}) in piedi\b|inclinazione\b|ho bruciato\b|\d+\s*(?:mimuti|minuti|min)\b)/i.test(line))continue;
+    if(!/\d/.test(line)&&/^(?:ho mangiato a casa |non vole\w+ cenare )/i.test(line))continue;
+    line=line.replace(/^e\s+(?=\d)/i,'').replace(/\blenticche\b/gi,'lenticchie').replace(/^di pollo quasi (\d+\s*g) di pollo$/i,'$1 pollo');
     if(skip||/^(?:passi |camminat[ao]|calorie|proteine|grassi|carboidrati|\d+\s*(?:passi|minuti))/i.test(line))continue;
     line=line.replace(/^(?:ho mangiato|ho preso|ho bevuto|mangio|i ate|i had)\s+/i,'');
     line=line.replace(/(\d+(?:[.,]\d+)?\s*(?:g|ml))\s*·.*$/i,'$1').replace(/(\d),(?=\d)/g,'$1.');
     line=line.replace(/\s+(?:con|e)\s+(?:un\s+po[’']?\s+(?:di\s+)?)?(?=(?:(?:quasi\s+|circa\s+)?(?:\d+(?:[./]\d+)?|[½¾¼]|un|due|(?:un )?mezzo|tre quarti)\s*(?:g|ml|cucch\w*)\s+(?:di\s+|d[’'])?)?olio\b)/i,';');
+    // Keep trailing weight adjustments on a food with a long spoken description.
+    line=line.replace(/^(\d+(?:\.\d+)?\s*g\s+(?:di )?(?:carne di )?(?:pancia|trippa) (?:di |della )?pecora)\s+diciamo\b.*?((?:[+−-]\s*\d+(?:\.\d+)?\s*g\s*)+)$/i,'$1 $2');
+    const label=line.match(/\s+(?:che\s+)?per (?:ogni )?100\s*(?:g|ml)\b.*$/i)?.[0]||'';
+    if(label)line=line.slice(0,-label.length);
     const parts=line.split(/\s*(?:[;,•]|\+(?!\s*\d+(?:\.\d+)?\s*(?:kg|grammi|gr|g|ml|cl|l)\s*(?:$|[+−,;•-]))|\s+(?:e|and|et)\s+(?=\d))\s*/i);
     for(let part of parts){
       if(!part.trim())continue;
-      const original=part.trim();
+      const nutritionLabel=label&&part===parts[parts.length-1]?label:'';
+      const original=part.trim()+nutritionLabel;
+      const skin=/[−-]\s*\d+(?:\.\d+)?\s*g\s+(?:(?:di|della)\s+)?pelle\b/i.test(part);
+      part=part.replace(/([−-]\s*\d+(?:\.\d+)?\s*(?:g|gr|grammi))\s+(?:(?:di|della|delle|dell['’])\s*)?(?:oss[oa]|pelle|buccia|gusci[oa])(?=\s*(?:$|[+−-]))/gi,'$1');
       // Keep the original line visible, but repair a missing space or a stray v in "43gvdi".
       part=part.replace(/(\d)\s*(grammi|grams?|kg|gr|g|ml)\s*v?di(?=\s|uov[ao]\b)/gi,'$1 $2 di ')
         .replace(/(\d)(kg|gr|g|ml)(?=uov[oa]\b|riso\b|carne\b|salsicc(?:ia|e)\b|cipoll[ae]\b|pollo\b|pomodor[oi]\b|pasta\b)/gi,'$1 $2 ');
@@ -135,13 +152,22 @@ function parseFoodNote(text, defaultMeal) {
         if(!weight&&!additions.length)spoons=oliveSpoons(original);
         if(spoons)value=oliveGrams(spoons);
       }
-      rows.push({query:query.slice(0,100),value,unit,meal,original,spoons});
+      if(skin&&/^ali di pollo(?: cott[oe])?$/i.test(query))query+=' senza pelle';
+      rows.push({query:query.slice(0,100),value,unit,meal,original,spoons,period,nutritionLabel});
     }
   }
-  return {rows,dates:[...calendar]};
+  return {rows,dates:[...calendar],weekdays:[...weekdays]};
 }
 function noteMatches(query) {
   if(!foodKey(query))return [];
+  const key=searchTerms(query).join(' ');
+  if(/^(?:carne )?(?:pancia|trippa) pecora cotto$/.test(key))query='Trippa di pecora (cotta)';
+  if(/^(?:carne )?(?:pancia|trippa) pecora$/.test(key))return FOOD_LIBRARY.filter(f=>f.name==='Trippa di pecora (cotta)');
+  if(/^(?:pomodor[oi] )+(?:fresc[ohi]+|crudo)$/.test(key))query='Pomodoro';
+  if(/^uov[ao] crudo$/.test(key))query='Uovo intero (senza guscio)';
+  if(/^uov[ao] strapazzat[oaie]$/.test(key))query='Uova strapazzate (senza grassi aggiunti)';
+  if(/^manzo macinato (cotto|crudo)$/.test(key))query='Manzo macinato 10% grassi ('+key.split(' ').pop()+')';
+  if(/^(salsiccia )?merguez cotto$/.test(key))query='Merguez (cotta)';
   let matches=foodMatches(query).map(x=>x.f).filter(nutritionComplete);
   if(/^(pollo (cotto|arrosto)|cooked chicken|poulet cuit)$/.test(foodKey(query))){
     matches=matches.filter(f=>[171054,171477].includes(f.fdc));
@@ -150,6 +176,7 @@ function noteMatches(query) {
   return exact.length ? exact : matches.slice(0,18);
 }
 function defaultNoteFood(row) {
+  if(/\b(?:pancia|trippa)\b.*\bpecora\b/.test(foodKey(row.query))&&!/\b(?:cott[oa]|bollit[oa])\b/.test(foodKey(row.query)))return null;
   if(row.options.length===1){
     const food=row.options[0];
     if(food.usav&&foodKey(food.name)!==foodKey(row.query))return null;
@@ -174,6 +201,7 @@ function mealPastePanel(day){
       const entries=mealEntries(day,meal),count=entries.length;
       return `<button data-action="import-meals" data-meal="${meal}"><b>${meal==='Spuntini'?'Snack':meal}</b><span>${entries.some(f=>f.pending)?t("In attesa","Pending","En attente"):count?fmt(mealTotals(day,meal))+' kcal':ico('plus','sm')}</span><small>${count?t('Modifica','Edit','Modifier'):t('Incolla','Paste','Coller')}</small></button>`;
     }).join('')}</div>
+    <label class="btn" id="importDaysLabel">${ico('download','sm')} ${t('Importa giornate','Import days','Importer des journées')}<input type="file" id="importDays" accept=".json,application/json" hidden></label>
     ${queuePanel(day)}
     ${strengthShortcut(day)}
   </section>`;
@@ -201,6 +229,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     <div id="noteTotal" aria-live="polite"></div>
     <button id="reviewMissing" type="button" class="btn sm" hidden></button>
     <p id="noteStatus" role="status"></p>
+    <div id="noteMovement" hidden></div>
     <div id="noteItems"></div>
   </form>`;
   view.modal={type:'meal-note'};
@@ -230,14 +259,21 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
   let rows=[],timer,parsed='',dateInText='',saving=false,savedCount=0,dirty=false;
   view.modal.close=()=>{clearTimeout(timer);rows.forEach(r=>r.web.cancel())};
   const signature=f=>JSON.stringify([f.date,f.meal,isBeefSausage(f.name)?'salsiccia manzo cotta':foodKey(f.name),Number(f.grams),foodUnit(f)]);
+  let activityRows=[];
   function record(r){
+    const attrs={note:r.source?.note||r.period||'',importKey:r.source?.importKey};
+    if(r.nutritionLabel&&!r.food)attrs.note=[attrs.note,r.nutritionLabel.trim()].filter(Boolean).join(' · ');
+    const entry=foodRecord(r);
+    return entry?{...entry,...attrs}:null;
+  }
+  function foodRecord(r){
     const f=r.food,amount=Number(r.value);
     if(day.value&&MEALS.includes(r.meal)&&r.value===''&&(f?.name||r.query.trim())){
       const choice=nutritionComplete(f)?{name:f.name,unit:foodUnit(f),fdc:f.fdc,usav:f.usav,...foodMeta(f),kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat}:null;
       return {pending:true,needsWeight:true,review:true,grams:null,meal:r.meal,date:day.value,
         name:f?.name||r.query.trim(),unit:r.unit,original:r.original,choice};
     }
-    if(!f&&day.value&&canQueue(r))return queuedRecord(r,day.value);
+    if(!f&&day.value&&canQueue(r))return {...queuedRecord(r,day.value),...(r.nutritionLabel?{review:true,original:r.original}:{})};
     if(!nutritionComplete(f)||!day.value||!(amount>=.1&&amount<=20000)||!MEALS.includes(r.meal)||r.unit!==foodUnit(f))return null;
     if(r.source&&!r.source.pending&&f===r.stored)return {...r.source,grams:amount,meal:r.meal};
     return {name:f.name,...foodMeta(f),grams:amount,meal:r.meal,date:day.value,kcal:+f.kcal,protein:+f.protein,carbs:+f.carbs,fat:+f.fat,photo:null};
@@ -253,7 +289,7 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       r.card.classList.toggle('skipped',!r.check.checked);
       r.card.querySelector('.note-name').textContent=r.food?.name||r.query;
       r.card.querySelector('.note-weight').textContent=r.value?(r.spoons?'≈ ':'')+fmt(r.value,3)+' '+r.unit:'—';
-      r.card.querySelector('.note-meal').textContent=r.meal==='Spuntini'?'Snack':r.meal;
+      r.card.querySelector('.note-meal').textContent=r.meal==='Spuntini'?(r.period||'Snack'):r.meal;
       r.card.classList.toggle('incomplete',(!f||!!f.pending) && r.check.checked);
       const result=r.card.querySelector('.note-result');
       result.textContent=duplicate?t('Possibile doppione','Possible duplicate','Doublon possible'):
@@ -324,6 +360,12 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     }
     if(skipped&&count)$('noteStatus').textContent+=' '+t('Righe escluse o già presenti','Skipped or duplicate rows','Lignes ignorées ou déjà enregistrées')+' · '+skipped+'.';
     if(count&&queued&&!invalid&&!editing)submit.textContent=t('Salva','Save','Enregistrer')+' '+count+' '+t(count===1?'voce':'voci',count===1?'item':'items',count===1?'entrée':'entrées');
+    const movementCount=activityRows.filter(x=>x.check.checked).length;
+    if(movementCount&&!editing&&!saving&&parsed===input.value&&day.value&&rows.length){
+      submit.disabled=false;
+      submit.textContent=t('Salva','Save','Enregistrer')+' · '+count+' + '+movementCount+' '+t('attività','activities','activités');
+      if(!count&&!invalid)$('noteStatus').textContent=t('Solo movimento','Movement only','Mouvement uniquement');
+    }
     return {ready,pending};
   }
   function variants(r) {
@@ -379,7 +421,15 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       r.options=[r.stored,...r.options.filter(f=>f.name!==r.known.name)];
       if(base?.fdc===171054)r.options.push(FOOD_LIBRARY.find(f=>f.fdc===171477));
     }
-    r.food=r.stored||defaultNoteFood(r);
+    if(r.nutritionLabel&&!r.stored){
+      const pairs=[...r.nutritionLabel.matchAll(/\b(calorie|proteine|carboidrati|grassi)\s*:\s*(\d+(?:[.,]\d+)?)\s*(kcal|g)\b/gi)];
+      const facts=Object.fromEntries(pairs.filter(m=>m[3].toLowerCase()===(m[1].toLowerCase()==='calorie'?'kcal':'g')).map(m=>[m[1].toLowerCase(),Number(m[2].replace(',','.'))]));
+      const f={name:r.query,unit:r.unit,kcal:facts.calorie,protein:facts.proteine,carbs:facts.carboidrati,fat:facts.grassi};
+      if(pairs.length===4&&nutritionComplete(f)&&new RegExp('100\\s*'+r.unit+'\\b','i').test(r.nutritionLabel)){
+        r.stored=f;r.options.unshift(f);
+      }
+    }
+    r.food=r.stored||((r.nutritionLabel||r.source?.review&&r.source?.importKey)?null:defaultNoteFood(r));
     if(r.source?.pending&&!r.food){
       const picks=safeArr(r.source.choices).filter(nutritionComplete);
       if(picks.length)r.options=picks;
@@ -551,24 +601,35 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     parsed=input.value;
     const data=editing?readMealChanges(parsed,defaultMeal,existing):parseFoodNote(parsed,$('noteMeal').value);
     const error=data.invalidLine?t('Per modificare questo pasto usa solo le righe degli alimenti.','Edit only food lines for this meal.','Modifie uniquement les lignes des aliments.'):
-      data.dates.length>1?t('Importa un solo giorno per volta.','Import one day at a time.','Importe une journée à la fois.'):
+      data.dates.length>1||data.weekdays?.length>1?t('Importa un solo giorno per volta.','Import one day at a time.','Importe une journée à la fois.'):
       data.rows.length>Math.max(40,existing.length)?t('Dividi la nota in gruppi di 40 alimenti.','Split into groups of 40 foods.','Divise la note en groupes de 40 aliments.'):
       parsed.trim()&&!data.rows.length?t('Scrivi un alimento per riga.','Use one food per line.','Écris un aliment par ligne.'):'';
     if(data.dates[0]&&data.dates[0]!==dateInText)day.value=data.dates[0];
-    dateInText=data.dates[0];
+    if(!editing&&!error&&!data.dates.length&&data.weekdays?.length===1&&data.weekdays[0]!==dateInText){
+      const offset=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'].indexOf(data.weekdays[0]);
+      const reference=new Date(TODAY()+'T12:00:00').getDay();
+      if(offset!==-1&&new Date(date+'T12:00:00').getDay()!==offset)day.value=moveDate(TODAY(),-((reference-offset+7)%7));
+    }
+    dateInText=data.dates[0]||data.weekdays?.[0];
     if(!error){rows=data.rows;rows.forEach(build)}
+    activityRows=!error&&!editing?previewMovement(parsed,day.value,$('noteMovement')):[];
+    if(!activityRows.length)$('noteMovement').hidden=true;
     $('noteStatus').textContent=error;
     check();
   }
   input.oninput=()=>{dirty=true;submit.disabled=true;clearTimeout(timer);timer=setTimeout(parse,280)};
+  $('noteMovement').onchange=check;
   $('noteMeal').onchange=parse;
-  day.onchange=check;
+  day.onchange=()=>{
+    if(!editing&&rows.length&&parsed===input.value)activityRows=previewMovement(parsed,day.value,$('noteMovement'));
+    check();
+  };
   form.noValidate=true;
   form.onsubmit=e=>{
     e.preventDefault();
     const {ready:selected,pending}=check();
     if(submit.disabled)return;
-    if(!selected.length||(editing&&pending.length)){$('reviewMissing').onclick();return}
+    if((!selected.length&&!activityRows.some(x=>x.check.checked))||(editing&&pending.length)){$('reviewMissing').onclick();return}
     saving=true;submit.disabled=true;
     const previous=state.foods,custom=state.customFoods,waiting=state.queuedFoods;
     let combined=[...previous,...waiting];
@@ -593,7 +654,10 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
         state.customFoods.push({name,kcal,protein,carbs,fat,...foodMeta(f)});
       }
     }
-    if(!saveState()){state.foods=previous;state.queuedFoods=waiting;state.customFoods=custom;saving=false;check();return}
+    const movement=activityRows.filter(x=>x.check.checked);
+    const restore=mergeMovement(movement);
+    if(!saveState()){restore();state.foods=previous;state.queuedFoods=waiting;state.customFoods=custom;saving=false;check();return}
+    activityRows=[];$('noteMovement').hidden=true;
     view.nutritionDate=day.value;
     if(pending.length){
       // Keep the unresolved editors and their input without resubmitting saved foods.
@@ -613,7 +677,8 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
     }
     closeModal();render();
     const awaiting=selected.filter(f=>f.pending).length;
-    if(awaiting)showToast(t('Salvate','Saved','Enregistrées')+' · '+selected.length+' · '+t('Da completare','To review','À compléter')+' · '+awaiting);
+    if(movement.length)showToast(t('Voci salvate','Saved entries','Entrées enregistrées')+' · '+(selected.length+movement.length));
+    else if(awaiting)showToast(t('Salvate','Saved','Enregistrées')+' · '+selected.length+' · '+t('Da completare','To review','À compléter')+' · '+awaiting);
     else showToast((editing?t('Pasto aggiornato','Meal updated','Repas modifié'):t('Alimenti salvati','Foods saved','Aliments enregistrés'))+' · '+selected.length);
   };
   if(prefill)input.value=prefill;

@@ -89,7 +89,7 @@ function openDayMovement(day){
       <button type="button" class="btn sm" data-day-tool="walk">${ico('plus','sm')}${t('Camminata','Walk','Marche')}</button>
       <button type="button" class="btn sm" data-day-tool="cardio">${ico('plus','sm')}Cardio</button>
      </div>
-     ${s.activity.map(a=>`<div class="session-record"><b>${escapeHTML(a.sport)}</b><small>${notesDuration(a.seconds)} · ${fmt(a.km,2)} km${Number.isFinite(a.kcal)?' · ≈ '+fmt(a.kcal)+' kcal':''}</small></div>`).join('')}
+     ${s.activity.map(a=>`<div class="session-record"><b>${escapeHTML(a.sport)}</b><small>${notesDuration(a.seconds)} ${escapeHTML(activityDetails(a))}${Number.isFinite(a.kcal)?' · ≈ '+fmt(a.kcal)+' kcal':''}</small></div>`).join('')}
      <button type="button" class="btn" data-action="session-notes" data-day="${day}">${ico('dumbbell','sm')} ${t('Allenamento con pesi','Strength training','Musculation')}</button>
      <small class="subtle-note">${t('Le kcal attive includono solo le attività con una stima. I passi non vengono sommati di nuovo.','Active kcal include only activities with estimates. Steps are not counted again.','Seules les activités avec estimation sont comptées, sans ajouter les pas une deuxième fois.')}</small>
     </form>`,t('Salva passi','Save steps','Enregistrer les pas'),'daySteps');
@@ -382,12 +382,10 @@ function diaryReport(period) {
     let dailyEnergy = strength?.active||0, count = strength?.active?1:0;
     for (const activity of activities) {
       const a = activity;
-      const parts = [a.sport, a.place, cardioClock(a.seconds,true), fmt(a.km,2)+' km',
-        fmt(a.km*3600/a.seconds,1)+' km/h'];
-      if (a.grade) parts.push('pendenza ' + fmt(a.grade,1) + '%');
+      const parts = [a.sport,cardioClock(a.seconds,true),activityDetails(a)];
       if (a.sport === 'Camminata') {
         walkingSeconds += a.seconds;
-        walkingKm += a.km;
+        walkingKm = a.km==null?NaN:walkingKm+a.km;
       }
       if (Number.isFinite(a.kcal)) {
         dailyEnergy += a.kcal;
@@ -407,7 +405,7 @@ function diaryReport(period) {
     if (foodDays) lines.push(fmt(sum.kcal) + ' kcal dagli alimenti', diaryNutrition(sum));
     if (stepDays) lines.push(fmt(steps) + ' passi in ' + stepDays + ' giorni con dati');
     if (sets) lines.push(sets + ' serie di allenamento');
-    if (walkingSeconds) lines.push('Camminate · ' + cardioClock(walkingSeconds,true) + ' · ' + fmt(walkingKm,2) + ' km');
+    if (walkingSeconds) lines.push('Camminate · ' + cardioClock(walkingSeconds,true) + (Number.isFinite(walkingKm)?' · ' + fmt(walkingKm,2) + ' km':''));
     if (estimates) lines.push('Calorie attive · ≈ ' + fmt(activeCalories) + ' kcal per le sole attività con stima');
   }
   if (foodDays) lines.push('', 'P = proteine, C = carboidrati, G = grassi. Percentuali sulle calorie dei macro (4/4/9 kcal per grammo).');
@@ -466,8 +464,7 @@ function iphoneDiary(period) {
     });
     if (cardio.length || steps != null) lines.push('','Movimento');
     for (const activity of cardio) {
-      const parts = [activity.sport,activity.place,notesDuration(activity.seconds),fmt(activity.km,2)+' km'];
-      if (activity.grade) parts.push('pendenza '+fmt(activity.grade,1)+'%');
+      const parts = [activity.sport,notesDuration(activity.seconds),activityDetails(activity)];
       lines.push(parts.filter(Boolean).join(' · '));
     }
     if (steps != null) lines.push(fmt(steps)+' passi');
@@ -482,7 +479,7 @@ function iphoneDiary(period) {
     if (walks.length) {
       const seconds = walks.reduce((sum,a)=>sum+a.seconds,0);
       const km = walks.reduce((sum,a)=>sum+a.km,0);
-      lines.push('• 🚶 Camminate · '+notesDuration(seconds)+' · '+fmt(km,2)+' km');
+      lines.push('• 🚶 Camminate · '+notesDuration(seconds)+(walks.every(a=>a.km>0)?' · '+fmt(km,2)+' km':''));
     }
     if(waitingFoods(date).length)lines.push('Totali parziali · valori in attesa');
     if (foods.some(f=>!f.pending)) {
@@ -606,10 +603,11 @@ function strengthLog(day) {
   const minutes=Number(entry?.minutes),active=Number(entry?.active);
   const duration=Number.isInteger(minutes)&&minutes>0&&minutes<=1440 ? minutes : null;
   const energy=Number.isFinite(active)&&active>0&&active<=20000 ? active : null;
-  return duration||energy?{minutes:duration,active:energy}:null;
+  const training=/^(Upper|Lower) [AB]$/.test(entry?.training)?entry.training:'';
+  return duration||energy||training?{minutes:duration,active:energy,...(training?{training}:{})}:null;
 }
 function strengthLine(log) {
-  return [foodText('Pesi','Strength','Musculation'),log.minutes?fmt(log.minutes)+' min':'',log.active?`≈ ${fmt(log.active)} ${foodText('kcal attive da dispositivo','active kcal from device','kcal actives de la montre')}`:''].filter(Boolean).join(' · ');
+  return [log.training||foodText('Pesi','Strength','Musculation'),log.minutes?fmt(log.minutes)+' min':'',log.active?`≈ ${fmt(log.active)} ${foodText('kcal attive da dispositivo','active kcal from device','kcal actives de la montre')}`:''].filter(Boolean).join(' · ');
 }
 function strengthShortcut(day){
   const logs=state.workouts.filter(w=>w.date===day),session=strengthLog(day);
@@ -623,6 +621,7 @@ function showSessionNotes(day,draft=null){
   view.modal={type:'strength-summary'};
   openModal('Allenamento',shortDate(day),`<form id="strengthDay" class="stack">
     ${logs.map(w=>`<div class="session-record"><b>${escapeHTML(w.exercise)}</b><small>${escapeHTML(notesSeries(w.sets))}</small></div>`).join('')}
+    <label class="field">${t('Scheda','Routine','Programme')}<select name="training">${['','Upper A','Upper B','Lower A','Lower B'].map(v=>'<option value="'+v+'" '+(v===session?.training?'selected':'')+'>'+(v||'—')+'</option>').join('')}</select></label>
     <button type="button" class="btn" id="sessionExercise">${ico('plus')} Registra esercizio</button>
     <div class="note-fields"><label class="field">${t('Durata pesi (min)','Lifting time (min)','Musculation (min)')}<input type="number" inputmode="numeric" name="minutes" min="1" max="1440" step="1" value="${session?.minutes||''}"></label>
     <label class="field">${t('Kcal attive · pesi','Active kcal · lifting','Kcal actives · musculation')}<input type="number" inputmode="decimal" name="active" step="any" min="0.1" max="20000" value="${session?.active||''}"></label></div>
@@ -641,7 +640,7 @@ function showSessionNotes(day,draft=null){
     e.preventDefault();
     const previous=state.strengthLogs;
     const value=Object.fromEntries(new FormData(form));
-    state.strengthLogs={...previous,[day]:{minutes:Number(value.minutes)||null,active:Number(value.active)||null}};
+    state.strengthLogs={...previous,[day]:{...(value.training?{training:value.training}:{}),minutes:Number(value.minutes)||null,active:Number(value.active)||null}};
     if(!strengthLog(day))delete state.strengthLogs[day];
     if(!saveState()){state.strengthLogs=previous;return}
     closeModal();render();

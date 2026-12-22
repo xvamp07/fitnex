@@ -158,3 +158,15 @@
   .paste-meals button{padding:9px 5px}
 }
 
+
+#importDaysLabel{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;width:100%;cursor:pointer}
+#importDaysLabel input[hidden],#noteMovement[hidden]{display:none}
+#daysCount{font-size:.875rem;line-height:1.55;color:var(--accent);margin-bottom:14px}
+.day-preview,#noteMovement{border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:12px}
+.day-preview summary{padding:15px 0;font-weight:750;cursor:pointer;text-transform:capitalize}
+.day-choice{display:flex;gap:12px;padding:13px 0;align-items:flex-start;line-height:1.5;font-size:.92rem;overflow-wrap:anywhere;cursor:pointer}
+.day-choice + .day-choice,.day-preview .day-choice{border-top:1px solid var(--line)}
+.day-choice input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.day-choice small{display:block;color:var(--muted);margin-top:4px}
+.day-choice .day-flag{color:var(--accent)}
+.day-choice:has(input:disabled){opacity:.63}

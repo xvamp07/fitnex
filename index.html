@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#100f0e">
   <meta name="description" content="FITNEX — il tuo diario personale di nutrizione e allenamento. Traccia alimenti, serie, carichi e progressi.">
   <title>FITNEX · Nutrition & Training</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=41">
-  <link rel="stylesheet" href="./scanner.css?v=41">
+  <link rel="manifest" href="./manifest.webmanifest?v=42">
+  <link rel="stylesheet" href="./scanner.css?v=42">
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=41">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=42">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FITNEX">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FITNEX">
 
-  <link rel="icon" type="image/png" href="./fitnex-192.png?v=41">
+  <link rel="icon" type="image/png" href="./fitnex-192.png?v=42">
   <style>:root { font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 body{--bg:#100f0e;--panel:#121b1a;--panel-strong:#16201f;--panel-soft:#0f1716;--border:#263431;--border-soft:#1d2a27;--text:#f2f5f0;--muted:#9baaa3;--dim:#75867e;--accent:#c3f773;--accent-ink:#14240e;--accent-dim:#34472a;--teal:#69c9a2;--orange:#ffbf82;--blue:#a4b9ff;--danger:#ffaaa0;--input:#0e1615;--overlay:rgba(1,8,7,.78);--shadow:0 18px 65px rgba(0,0,0,.17);margin:0;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
@@ -55,12 +55,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
 </style>
 
-<link rel="stylesheet" href="./fitnex-extras.css?v=41">
-<link rel="stylesheet" href="./activity.css?v=41">
-<link rel="stylesheet" href="./meals.css?v=41">
-<link rel="stylesheet" href="./studio.css?v=41">
-<link rel="stylesheet" href="./food.css?v=41">
-<link rel="stylesheet" href="./note-import.css?v=41">
+<link rel="stylesheet" href="./fitnex-extras.css?v=42">
+<link rel="stylesheet" href="./activity.css?v=42">
+<link rel="stylesheet" href="./meals.css?v=42">
+<link rel="stylesheet" href="./studio.css?v=42">
+<link rel="stylesheet" href="./food.css?v=42">
+<link rel="stylesheet" href="./note-import.css?v=42">
 </head>
 <body data-theme="dark">
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -106,14 +106,14 @@ body[data-theme='light'] .brand-logo{border-color:#c8d7c4}
   </section>
   <div id="mainContent"></div>
 </main>
-<footer class="app-footer"><span>FITNEX 6.9</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
+<footer class="app-footer"><span>FITNEX 7.0</span><span id="networkDot" class="status-orb"></span><span id="connectionCaption"></span></footer>
   </div>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Navigazione mobile"></nav>
 <div id="modalHost" class="modal-host" aria-live="off"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script defer src="./zxing.min.js?v=41"></script><script src="./barcode.js?v=41"></script><script src="./food.js?v=41"></script><script src="./usav.js?v=41"></script><script src="./food-queue.js?v=41"></script><script src="./catalog.js?v=41"></script><script src="./note-import.js?v=41"></script>
-<script src="./plus.js?v=41"></script><script src="./home.js?v=41"></script><script src="./activity.js?v=41"></script><script src="./meals.js?v=41"></script><script>'use strict';
+<script defer src="./zxing.min.js?v=42"></script><script src="./barcode.js?v=42"></script><script src="./food.js?v=42"></script><script src="./usav.js?v=42"></script><script src="./food-queue.js?v=42"></script><script src="./catalog.js?v=42"></script><script src="./note-import.js?v=42"></script><script src="./diary-import.js?v=42"></script>
+<script src="./plus.js?v=42"></script><script src="./home.js?v=42"></script><script src="./activity.js?v=42"></script><script src="./meals.js?v=42"></script><script>'use strict';
 /* FITNEX 2.0 - self-contained browser app. All user records live in localStorage. */
 const STORAGE_KEY='fitnex_v2_personal';
 const LEGACY_FOODS_KEY='fitnex_food_v1',LEGACY_WORKOUTS_KEY='fitnex_work_v1';
@@ -404,7 +404,7 @@ ${activitySummary()}
 function renderSettings(){const st=state.settings;const input=(name,label,placeholder)=>`<label class="field"><span>${label}</span><input name="${name}" type="number" min="1" max="10000" step="1" value="${st[name]===null||st[name]===undefined?'':escapeHTML(st[name])}" placeholder="${placeholder}"></label>`;return `
 ${sectionIntro('Profilo','Impostazioni','Personalizza FITNEX e gestisci i tuoi dati in modo sicuro.')}
 <section id="offline-status" role="status" aria-live="polite">
-  ${ico('download')}<div><strong></strong><small>Fitnex 6.9</small></div>
+  ${ico('download')}<div><strong></strong><small>Fitnex 7.0</small></div>
   <button class="btn sm" type="button" id="offline-retry" hidden></button>
 </section>
 ${diaryPanel()}${colors()}<div class="settings-grid">
@@ -412,7 +412,7 @@ ${diaryPanel()}${colors()}<div class="settings-grid">
 <div class="panel settings-card"><h2>Privacy & backup</h2><p>I tuoi pasti e allenamenti restano nel browser. GitHub Pages pubblica il codice, non crea un account né sincronizza i dispositivi.</p><div class="notice-box">${ico('shield')}<div>Per evitare di perdere i progressi, esporta periodicamente un backup. I dati possono sparire cancellando quelli del browser.</div></div><div class="setting-divider"></div><div class="setting-actions"><button class="btn primary" data-action="export">${ico('download')} Esporta backup</button><button class="btn" data-action="import">${ico('upload')} Importa backup</button></div><input type="file" accept="application/json,.json" id="importInput" hidden><div class="setting-divider"></div><button class="btn danger sm" data-action="clear-data">${ico('trash')} Cancella tutti i dati</button></div>
 <div class="panel settings-card"><h2>Aspetto</h2><p>Usa FITNEX come preferisci.</p><div class="settings-row"><div><h3>Tema</h3><p>Scuro o chiaro</p></div><button class="btn" data-action="toggle-theme">${ico(st.theme==='dark'?'sun':'moon')} ${st.theme==='dark'?'Passa a chiaro':'Passa a scuro'}</button></div><div class="setting-divider"></div><div class="settings-row"><div><h3>Valori alimentari</h3><p>I valori rapidi sono indicativi e per 100 g.</p></div>${ico('apple','lg')}</div></div>
 <div class="panel settings-card"><h2>Disponibile offline</h2><p>Controlla lo stato in alto. Puoi registrare pasti e allenamenti senza rete quando l’app è pronta. Il riconoscimento delle foto richiede Internet.</p><div class="notice-box">${ico('shield')}<div>Le registrazioni sono salvate <strong>solo su questo dispositivo</strong>. Non si sincronizzano automaticamente con un altro telefono o con il PC. Non cancellare i dati del sito e crea un backup periodico in Impostazioni</div></div><div class="setting-divider"></div><p class="subtle-note">Per installare su iPhone: apri FITNEX da Safari mentre sei online, tocca Condividi → Aggiungi alla schermata Home. Aprila una prima volta online prima di provare la modalità aereo.</p></div>
-<div class="panel settings-card"><h2>Fitnex 6.9</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
+<div class="panel settings-card"><h2>Fitnex 7.0</h2><p>Una singola pagina HTML: nessun server, nessun abbonamento, nessun account obbligatorio.</p><div class="data-row"><span class="entry-icon">${ico('book')}</span><div class="row-info"><div class="row-title">Alimenti registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.foods.length}</div></div><div class="data-row"><span class="entry-icon">${ico('dumbbell')}</span><div class="row-info"><div class="row-title">Esercizi registrati</div><div class="row-detail">Nel browser attuale</div></div><div class="row-value">${state.workouts.length}</div></div><div class="data-row"><span class="entry-icon">${ico('folder')}</span><div class="row-info"><div class="row-title">Schede personalizzate</div><div class="row-detail">Sempre modificabili</div></div><div class="row-value">${state.routines.length}</div></div></div>
 </div>`}
 function openModal(title,subtitle,body,submitText,formId,width=''){clearTimeout(toastTimer);$('toast').classList.remove('show');const host=$('modalHost');host.innerHTML=`<section class="modal ${width}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">${title}</h2><p class="modal-subtitle">${subtitle}</p></div><button class="close-btn" data-action="close-modal" aria-label="Chiudi">${ico('close')}</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="btn" data-action="close-modal" type="button">Annulla</button><button class="btn primary" type="submit" form="${formId}">${ico('check')} ${submitText}</button></div></section>`;document.body.style.overflow='hidden';setTimeout(()=>{const first=host.querySelector('input:not([type="hidden"]):not([type="file"]),select,textarea');if(formId==='noteForm'){if(!$('noteForm')?.classList.contains('editing-meal'))$('noteInput')?.focus({preventScroll:true});}else if(first&&!['foodForm','dayReport','daySteps'].includes(formId))first.focus()},0)}
 function closeModal(){
@@ -424,7 +424,7 @@ function closeModal(){
 async function compressPhoto(file){if(!file.type.startsWith('image/'))throw Error('Seleziona una foto valida.');if(file.size>18*1024*1024)throw Error('Foto troppo grande (massimo 18 MB).');const img=new Image();const uri=URL.createObjectURL(file);try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=uri});const scale=Math.min(1,340/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)throw Error('Anteprima foto non disponibile.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const result=canvas.toDataURL('image/jpeg',.63);if(result.length>210000)throw Error('Foto troppo grande da salvare. Prova con un’immagine più leggera.');return result}finally{URL.revokeObjectURL(uri)}}
 function saveFood(form){
   if ($('foodPortion').hidden || !form.reportValidity()) return;
-  const f=Object.fromEntries(new FormData(form).entries());const item={...foodMeta({...form.foodMeta,unit:f.unit}),id:view.modal?.id||sid(),name:String(f.name||'').trim(),grams:Number(f.grams),date:String(f.date),meal:String(f.meal),kcal:Number(f.kcal),protein:Number(f.protein),carbs:Number(f.carbs),fat:Number(f.fat),note:String(f.foodNote||'').trim().slice(0,600),photo:view.photo||null};if(!item.name||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!MEALS.includes(item.meal)||!Number.isFinite(item.grams)||item.grams<=0||item.grams>20000||!['kcal','protein','carbs','fat'].every(k=>Number.isFinite(item[k])&&item[k]>=0&&item[k]<=(k==='kcal'?1000:100))){showToast('Controlla nome, grammi e valori nutrizionali.');return}
+  const f=Object.fromEntries(new FormData(form).entries());const item={importKey:state.foods.find(old=>old.id===view.modal?.id)?.importKey,...foodMeta({...form.foodMeta,unit:f.unit}),id:view.modal?.id||sid(),name:String(f.name||'').trim(),grams:Number(f.grams),date:String(f.date),meal:String(f.meal),kcal:Number(f.kcal),protein:Number(f.protein),carbs:Number(f.carbs),fat:Number(f.fat),note:String(f.foodNote||'').trim().slice(0,600),photo:view.photo||null};if(!item.name||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!MEALS.includes(item.meal)||!Number.isFinite(item.grams)||item.grams<=0||item.grams>20000||!['kcal','protein','carbs','fat'].every(k=>Number.isFinite(item[k])&&item[k]>=0&&item[k]<=(k==='kcal'?1000:100))){showToast('Controlla nome, grammi e valori nutrizionali.');return}
   const previousFoods = state.foods;
   const previousCustom = state.customFoods;
   const index = previousFoods.findIndex(food=>food.id === item.id);
@@ -674,7 +674,7 @@ function updateConnectionIndicator(){
   panel.dataset.ready = String(ready);
   panel.querySelector('strong').textContent = message;
   panel.querySelector('small').textContent = unavailable && !navigator.onLine ? labels.network :
-    'Fitnex 6.9 · ' + (navigator.onLine ? 'Online' : 'Offline');
+    'Fitnex 7.0 · ' + (navigator.onLine ? 'Online' : 'Offline');
   const retry = $('offline-retry');
   retry.hidden = !(unavailable && navigator.onLine);
   retry.textContent = labels.retry;
@@ -688,7 +688,7 @@ async function prepareOffline(repair = false){
   window.movieStatus = '';
   updateConnectionIndicator();
   try {
-    const shell = await caches.open('fitnex-app-shell-v41-portionfix');
+    const shell = await caches.open('fitnex-app-shell-v42-notes');
     const required = ['index.html','film.jpg',...Array.from(document.querySelectorAll('script[src],link[rel=stylesheet]'),node=>node.src || node.href)];
     const cached = new Set((await shell.keys()).map(request=>request.url));
     const missing = required.filter(path=>!cached.has(new URL(path,location.href).href));
@@ -751,10 +751,10 @@ if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol
 }
 updateConnectionIndicator();
 </script>
-<script defer src="./scanner.js?v=41"></script>
+<script defer src="./scanner.js?v=42"></script>
 
-<script defer src="./fitnex-extras.js?v=41"></script>
-<script src="./language.js?v=41"></script><script>
+<script defer src="./fitnex-extras.js?v=42"></script>
+<script src="./language.js?v=42"></script><script>
 const casaPlan = [
   {
     "id": "ul4-dec-0",
@@ -965,7 +965,7 @@ function addUpperLower(){
  return true;
 }
 if(new URLSearchParams(location.search).get('plan')==='upperlower'){
- if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=41');
+ if(addUpperLower())history.replaceState(null,'',location.pathname+'?v=42');
 }else if(updateCasaRoutines()){
  render();
 }
