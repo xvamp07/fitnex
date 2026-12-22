@@ -30,6 +30,9 @@ function setupFoodLibrary() {
   aliases('Uovo intero (senza guscio)','uova crudo cruda');
   aliases('Pomodoro','fresco crudo pomodori');
   const extra=[
+    // USDA SR Legacy recipes used as estimates when a package label isn't supplied.
+    ['Pesto alla genovese (stima)',426,5,6.14,42.42,171580,'pesto basilico'],
+    ['Patate con besciamella (stima)',88,2.87,10.78,3.68,170038,'patata gratinate'],
     // Ethiopian Food Composition Table 2025, 070144 (boiled, drained).
     ['Trippa di pecora (cotta)',146,23.6,.2,5.7,null,'pancia ovina cotto bollita'],
     // USDA SR Legacy 170110 and 170428 share these macronutrients.
@@ -108,7 +111,7 @@ function beefEstimateLabel(){
   return foodText('Stima USDA per salsiccia di manzo pesata cotta. Per un peso a crudo usa i valori della confezione.','USDA estimate for cooked beef sausage. Use the label for raw weight.','Estimation USDA pour la saucisse de bœuf pesée cuite. Pour le poids cru, utilise l’étiquette.');
 }
 function searchTerms(query) {
-  let key=normalizeMeat(String(query).replace(/\bmuccaciao\b/gi,'mucca'));
+  let key=normalizeMeat(String(query).replace(/\bmayonese\b/gi,'maionese').replace(/\bmuccaciao\b/gi,'mucca'));
   key=key.replace(/\bpres[oaie] (?:dal macellaio|dalla (?:nostra )?stalla)\b/g,' ')
     .replace(/\bcarne macinat[oa] (?:di |della )?manzo\b/g,'manzo macinato')
     .replace(/\bpomodoro pomodoro\b/g,'pomodoro').trim();

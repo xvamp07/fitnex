@@ -55,6 +55,79 @@ function readMealChanges(text,meal,existing){
   return {rows,dates:[]};
 }
 
+// Join a label to the preceding ingredient. Serving examples are metadata, never portions eaten.
+function noteLabelLines(text){
+  const out=[];
+  let label=null,serving=false;
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.replace(/^\s*[-–•*#]*\s*/,'').trim();
+    if(!line)continue;
+    const basis=line.match(/^per\s+(?:ogni\s+)?100\s*(g|ml)\s*:?\s*$/i);
+    if(basis){
+      label=out.at(-1);
+      serving=false;
+      if(label)label.facts=' per 100 '+basis[1].toLowerCase();
+      continue;
+    }
+    const example=line.match(/^per\s+(?:1|una?)?\s*(?:porzione|misurino|dose|serving)\s*(?:\(([\d.,]+)\s*(g|ml)\))?\s*:?\s*$/i);
+    if(example){
+      serving=true;
+      if(label&&example[1]&&label.facts.toLowerCase().startsWith(' per 100 '+example[2].toLowerCase()))
+        label.serving=Number(example[1].replace(',','.'));
+      continue;
+    }
+    const barcode=line.match(/^(?:codice a barre|barcode|ean)\s*:?\s*([\d -]+)$/i);
+    if(barcode){
+      const code=packReader.clean(barcode[1]);
+      if(out.length&&packReader.valid(code))out.at(-1).barcode=code;
+      continue;
+    }
+    if(/^(?:energia|valore energetico|calorie|proteine|carboidrati|(?:di cui )?zuccheri|grassi(?: saturi)?|(?:di cui )?acidi grassi saturi|fibre(?: alimentari)?|sale|sodio)\s*:/i.test(line)){
+      if(label&&!serving)label.facts+=' '+line;
+      continue;
+    }
+    serving=false;label=null;
+    out.push({raw,facts:''});
+  }
+  return out;
+}
+function noteProduct(r){
+  if(!r.nutritionLabel)return null;
+  const pairs=[...r.nutritionLabel.matchAll(/\b(calorie|proteine|carboidrati|grassi)\s*:\s*(\d+(?:[.,]\d+)?)\s*(kcal|g)\b/gi)];
+  const facts=Object.fromEntries(pairs.filter(m=>m[3].toLowerCase()===(m[1].toLowerCase()==='calorie'?'kcal':'g')).map(m=>[m[1].toLowerCase(),Number(m[2].replace(',','.'))]));
+  const f={name:r.query,unit:r.unit,kcal:facts.calorie,protein:facts.proteine,carbs:facts.carboidrati,fat:facts.grassi};
+  if(pairs.length!==4||!nutritionComplete(f)||!new RegExp('100\\s*'+r.unit+'\\b','i').test(r.nutritionLabel))return null;
+  const pack=r.query.match(/\s+[-–—]\s*([\d.,]+)\s*(g|ml)$/i);
+  if(pack&&pack[2].toLowerCase()===r.unit){
+    f.pack=Number(pack[1].replace(',','.'));
+    f.name=r.query.slice(0,pack.index).trim();
+  }
+  if(r.barcode)Object.assign(f,{barcode:r.barcode,serving:r.serving,source:'label'});
+  return f;
+}
+// Reuse a single unambiguous label later in this note, never across different products.
+function noteLabelMatches(rows){
+  const labels=new Map();
+  const normalized=s=>foodKey(s).replace(/\b(?:mayonese|mayonnaise)\b/g,'maionese');
+  for(const r of rows){
+    if(r.nutritionLabel){
+      r.known=noteProduct(r);
+      const name=normalized(r.known?.name||r.query);
+      const aliases=[name];
+      const sauces=name.match(/\b(?:ketchup|maionese)\b/g)||[];
+      if(new Set(sauces).size===1)aliases.push(sauces[0]);
+      for(const alias of aliases){
+        const prev=labels.get(alias);
+        if(!labels.has(alias))labels.set(alias,r.known);
+        else if(!prev||!r.known||prev.barcode!==r.known.barcode||prev.name!==r.known.name||foodFields.some(([k])=>prev[k]!==r.known[k]))labels.set(alias,null);
+      }
+    }else{
+      const match=labels.get(normalized(r.query));
+      if(match&&match.unit===r.unit){r.known=match;r.reusedLabel=true}
+    }
+  }
+}
+
 // Single-day, local parser for a pasted food note. Unsupported foods remain visible for review.
 function parseFoodNote(text, defaultMeal) {
   const rows=[],calendar=new Set(),weekdays=new Set();
@@ -67,10 +140,8 @@ function parseFoodNote(text, defaultMeal) {
   // A measured weight on the line after a spoon description supersedes the spoon.
   text=text.replace(/^([^\n]*cucchi[^\n]*)\r?\n\s*(?:e )?ho misurato e (?:equivale a|sono)\s*(\d+(?:[.,]\d+)?)\s*g\s*$/gim,
     (all,desc,g)=>/\bmiele\b/i.test(desc)&&!/\d\s*g\b/i.test(desc)?g+' g miele':all);
-  // Attach a multiline nutrition table to its food and ignore the second serving column.
-  text=text.replace(/\r?\n\s*per\s+100\s*(g|ml)\s*:\s*((?:[*•\s]*(?:calorie|proteine|carboidrati|zuccheri|grassi(?: saturi)?|fibre|sale)\s*:\s*[\d.,]+\s*(?:kcal|g)\b)+)(?:\s*per\s+1\s+misurino\s*\([^)]+\)\s*:\s*(?:[*•\s]*(?:calorie|proteine|carboidrati|zuccheri|grassi(?: saturi)?|fibre|sale)\s*:\s*[\d.,]+\s*(?:kcal|g)\b)+)?/gi,
-    (_,unit,column)=>' per 100 '+unit+' '+column.replace(/[*•\s]+/g,' '));
-  for(let raw of text.replace(/\r?\n\s*(?=[+−-]\s*\d+(?:[.,]\d+)?\s*(?:g|gr|ml)\s*(?:$|\r?\n))/gi,' ').split(/\r?\n/)){
+  const joined=text.replace(/\r?\n\s*(?=[+−-]\s*\d+(?:[.,]\d+)?\s*(?:g|gr|ml)\s*(?:$|\r?\n))/gi,' ');
+  for(const {raw,facts,serving,barcode} of noteLabelLines(joined)){
     let line=raw.trim().replace(/^[#•*–\-\s]+/,'').replace(/^\d+[.)]\s+/,'').trim();
     if(!line)continue;
     const date=line.match(/^(?:(?:lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)\s+)?(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i);
@@ -115,7 +186,8 @@ function parseFoodNote(text, defaultMeal) {
     const parts=line.split(/\s*(?:[;,•]|\+(?!\s*\d+(?:\.\d+)?\s*(?:kg|grammi|gr|g|ml|cl|l)\s*(?:$|[+−,;•-]))|\s+(?:e|and|et)\s+(?=\d))\s*/i);
     for(let part of parts){
       if(!part.trim())continue;
-      const nutritionLabel=label&&part===parts[parts.length-1]?label:'';
+      const last=part===parts[parts.length-1];
+      const nutritionLabel=last?(facts||label):'';
       const original=part.trim()+nutritionLabel;
       const skin=/[−-]\s*\d+(?:\.\d+)?\s*g\s+(?:(?:di|della)\s+)?pelle\b/i.test(part);
       part=part.replace(/([−-]\s*\d+(?:\.\d+)?\s*(?:g|gr|grammi))\s+(?:(?:di|della|delle|dell['’])\s*)?(?:oss[oa]|pelle|buccia|gusci[oa])(?=\s*(?:$|[+−-]))/gi,'$1');
@@ -127,6 +199,9 @@ function parseFoodNote(text, defaultMeal) {
         additions.push({sign:sign==='+'?1:-1,n:Number(number),unit:unit.toLowerCase()});
         return '';
       });
+      // A joined two-digit egg weight with a signed gram adjustment can omit the first unit.
+      const inferredGrams=additions.length>0&&additions.every(a=>a.unit==='g')&&/^\d{2,4}uov[ae]\b/i.test(part);
+      if(inferredGrams)part=part.replace(/^(\d+)/,'$1 g ');
       const weight=part.match(amount);
       let value='',unit='g',query=part;
       if(weight){
@@ -153,9 +228,10 @@ function parseFoodNote(text, defaultMeal) {
         if(spoons)value=oliveGrams(spoons);
       }
       if(skin&&/^ali di pollo(?: cott[oe])?$/i.test(query))query+=' senza pelle';
-      rows.push({query:query.slice(0,100),value,unit,meal,original,spoons,period,nutritionLabel});
+      rows.push({query:query.slice(0,100),value,unit,meal,original,spoons,period,nutritionLabel,inferredGrams,barcode:last?barcode:null,serving:last?serving:null});
     }
   }
+  noteLabelMatches(rows);
   return {rows,dates:[...calendar],weekdays:[...weekdays]};
 }
 function noteMatches(query) {
@@ -164,6 +240,7 @@ function noteMatches(query) {
   if(/^(?:carne )?(?:pancia|trippa) pecora cotto$/.test(key))query='Trippa di pecora (cotta)';
   if(/^(?:carne )?(?:pancia|trippa) pecora$/.test(key))return FOOD_LIBRARY.filter(f=>f.name==='Trippa di pecora (cotta)');
   if(/^(?:pomodor[oi] )+(?:fresc[ohi]+|crudo)$/.test(key))query='Pomodoro';
+  if(/^pollo petto( cotto| crudo)?$/.test(key))query='Petto di pollo'+key.slice('pollo petto'.length);
   if(/^uov[ao] crudo$/.test(key))query='Uovo intero (senza guscio)';
   if(/^uov[ao] strapazzat[oaie]$/.test(key))query='Uova strapazzate (senza grassi aggiunti)';
   if(/^manzo macinato (cotto|crudo)$/.test(key))query='Manzo macinato 10% grassi ('+key.split(' ').pop()+')';
@@ -302,6 +379,8 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       const estimate=r.card.querySelector('.note-estimate');
       estimate.textContent=r.food?.fdc===174618?beefEstimateLabel():r.food?.usav?'USAV · Banca dati svizzera dei valori nutritivi 7.1':r.food?.fdc===171054?t('Stima per pollo arrosto senza pelle. Tocca per scegliere il petto.','Estimate for skinless roast chicken. Tap to select breast.','Estimation pour du poulet rôti sans peau. Touche pour choisir le blanc.'):
         r.food?.fdc===170050?t('Stima per pomodoro cotto semplice. Registra a parte olio e altri ingredienti.','Plain cooked tomato estimate. Log oil and other ingredients separately.','Estimation pour la tomate cuite nature. Ajoute séparément l’huile et les autres ingrédients.'):'';
+      if(r.inferredGrams)estimate.textContent=t('Grammi dedotti dalla somma. Controlla il peso.','Grams inferred from the addition. Check weight.','Grammes déduits de la somme. Vérifie le poids.');
+      if(r.reusedLabel&&r.food===r.stored)estimate.textContent=t('Stessa etichetta della nota','Same label from this note','Même étiquette de la note');
       if(!r.check.checked)continue;
       if(!f){pending.push(r);continue}
       ready.push(f);
@@ -420,14 +499,6 @@ function openNoteImport(defaultMeal='Colazione',showSaved=false,prefill='',focus
       r.stored=base?{...base,...r.known}:r.known;
       r.options=[r.stored,...r.options.filter(f=>f.name!==r.known.name)];
       if(base?.fdc===171054)r.options.push(FOOD_LIBRARY.find(f=>f.fdc===171477));
-    }
-    if(r.nutritionLabel&&!r.stored){
-      const pairs=[...r.nutritionLabel.matchAll(/\b(calorie|proteine|carboidrati|grassi)\s*:\s*(\d+(?:[.,]\d+)?)\s*(kcal|g)\b/gi)];
-      const facts=Object.fromEntries(pairs.filter(m=>m[3].toLowerCase()===(m[1].toLowerCase()==='calorie'?'kcal':'g')).map(m=>[m[1].toLowerCase(),Number(m[2].replace(',','.'))]));
-      const f={name:r.query,unit:r.unit,kcal:facts.calorie,protein:facts.proteine,carbs:facts.carboidrati,fat:facts.grassi};
-      if(pairs.length===4&&nutritionComplete(f)&&new RegExp('100\\s*'+r.unit+'\\b','i').test(r.nutritionLabel)){
-        r.stored=f;r.options.unshift(f);
-      }
     }
     r.food=r.stored||((r.nutritionLabel||r.source?.review&&r.source?.importKey)?null:defaultNoteFood(r));
     if(r.source?.pending&&!r.food){

@@ -11,7 +11,7 @@ function diaryAssert(test){
   if(!test)throw Error('Invalid diary entry');
 }
 function diaryMovement(date,activity){
-  const {training,sport,seconds,place,speed,level,reportedKcal}=activity;
+  const {training,sport,seconds,place,speed,level,reportedKcal,km}=activity;
   if(training){
     diaryAssert(typeof training==='string'&&/^(Upper|Lower) [AB]$/.test(training));
     return {date,training,title:training,duplicate:!!strengthLog(date)?.training};
@@ -19,7 +19,8 @@ function diaryMovement(date,activity){
   diaryAssert(['Camminata','In piedi'].includes(sport)&&Number.isSafeInteger(seconds)&&seconds>0&&seconds<=86400);
   diaryAssert(place==null||typeof place==='string'&&place.length<=120);
   for(const [x,max] of [[speed,30],[level,100],[reportedKcal,20000]])diaryAssert(x==null||Number.isFinite(x)&&x>=0&&x<=max);
-  const a={id:sid(),date,sport,seconds,place,speed,level,reportedKcal,km:speed?speed*seconds/3600:null};
+  diaryAssert(km==null||Number.isFinite(km)&&km>0&&km<=5000);
+  const a={id:sid(),date,sport,seconds,place,speed,level,reportedKcal,km:km??(speed?speed*seconds/3600:null)};
   const duplicate=cleanActivities(state.activities).some(old=>old.date===date&&old.sport===sport&&old.seconds===seconds);
   return {date,activity:a,duplicate,title:[sport,notesDuration(seconds),activityDetails(a)].filter(Boolean).join(' · ')};
 }
@@ -82,6 +83,10 @@ function diaryPortion(date,entry,seen){
   if(review===true){
     Object.assign(f,{pending:true,review:true,original:note||name});
   }else{
+    if(entry.barcode!=null){
+      diaryAssert(values&&typeof entry.barcode==='string'&&packReader.valid(entry.barcode));
+      Object.assign(f,foodMeta({barcode:entry.barcode,unit,pack:entry.pack,serving:entry.serving}));
+    }
     const source=values||FOOD_LIBRARY.find(item=>item.name===name&&foodUnit(item)===unit);
     diaryAssert(source&&nutritionComplete({...source,name}));
     for(const k of ['kcal','protein','carbs','fat']){
@@ -90,9 +95,9 @@ function diaryPortion(date,entry,seen){
     }
   }
   const old=mealEntries(date,meal);
-  const duplicate=old.some(o=>o.importKey===importKey||foodKey(o.name)===key&&o.grams===grams&&foodUnit(o)===unit);
+  const duplicate=old.some(o=>o.importKey===importKey||(foodKey(o.name)===key||f.barcode&&o.barcode===f.barcode)&&o.grams===grams&&foodUnit(o)===unit);
   const conflict=!duplicate&&old.find(o=>{
-    if(foodKey(o.name)===key||o.grams===grams&&foodUnit(o)===unit)return true;
+    if(foodKey(o.name)===key||f.barcode&&o.barcode===f.barcode||o.grams===grams&&foodUnit(o)===unit)return true;
     if(!o.pending)return false;
     const tokens=searchTerms(o.name);
     return searchTerms(name).some(w=>w.length>=4&&!['crudo','cotto','senza','secco'].includes(w)&&tokens.includes(w));
